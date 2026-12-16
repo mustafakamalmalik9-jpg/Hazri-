@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hazri</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&family=Noto+Nastaliq+Urdu:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#111;--red:#d7262e;--green:#1a8a3a;--mute:#666;--line:#ddd;--bg:#f3f2ef}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Noto Naskh Arabic",system-ui,sans-serif}
+.top{background:#111;color:#fff;padding:14px 18px;border-bottom:4px solid var(--red)}
+.top h1{margin:0;font:700 24px/1.9 "Noto Nastaliq Urdu",serif}
+.wrap{max-width:560px;margin:0 auto;padding:16px}
+.card{background:#fff;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px #0001}
+label{display:block;font-weight:700;margin:10px 0 4px}
+select,input{width:100%;font:inherit;font-size:18px;padding:10px 12px;border:1.5px solid #999;background:#fff;color:var(--ink);min-height:48px}
+input[type=password],input.pin{letter-spacing:.4em;text-align:center;direction:ltr}
+button,.btn{display:block;width:100%;border:0;font:inherit;font-weight:700;font-size:20px;padding:14px;margin-top:12px;cursor:pointer;color:#fff;text-align:center;text-decoration:none;min-height:56px}
+.in{background:var(--green)}.out{background:var(--red)}.dark{background:#111}.wa{background:#25d366;color:#08331a}
+.small{font-size:16px;min-height:44px;padding:8px}
+button:disabled{opacity:.5}
+.msg{padding:12px;margin-top:12px;font-weight:700}
+.err{background:#fde8e8;color:#8a1016}.ok{background:#e6f5ea;color:#0e5a24}
+.clock{font:700 34px/1.2 system-ui,sans-serif;direction:ltr;text-align:center}
+.date{text-align:center;color:var(--mute)}
+.hide{display:none!important}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:right;vertical-align:top}
+th{background:#f6f6f6}
+td.n,th.n{direction:ltr;text-align:left;white-space:nowrap}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{flex:1;margin:0;font-size:16px;min-height:44px;background:#ddd;color:#111}
+.tabs button.on{background:#111;color:#fff}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.chk{display:flex;align-items:center;gap:8px;font-weight:400;margin:6px 0}.chk input{width:22px;min-height:22px}
+#qr{display:flex;justify-content:center;padding:10px;background:#fff}
+.slip h2{margin:0 0 4px;font-size:20px}
+.sum td{font-weight:700}.tot td{font-size:18px;border-top:2px solid #111}
+.st-absent{color:var(--red)}.st-friwork{color:var(--green)}.st-noout{color:#b36b00}
+.ltr{direction:ltr;text-align:left}
+@media print{.noprint,.top{display:none!important}body{background:#fff}.card{box-shadow:none;padding:0}.wrap{max-width:none}}
+</style>
+</head>
+<body>
+<div class="top noprint"><h1 id="title">حاضری</h1></div>
+<div class="wrap">
+
+<!-- WORKER -->
+<div id="worker" class="hide">
+  <div class="card">
+    <div class="clock" id="clock">--:--</div>
+    <div class="date" id="today"></div>
+  </div>
+  <div class="card" id="form">
+    <label for="name">اپنا نام چنیں</label>
+    <select id="name"><option value="">لوڈ ہو رہا ہے...</option></select>
+    <label for="pin">اپنا PIN</label>
+    <input id="pin" class="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off">
+    <div id="selfieBox" class="hide">
+      <label>سیلفی</label>
+      <button type="button" class="dark small" id="camOpen" style="margin-top:0">📷 کیمرا کھولیں</button>
+      <input id="cam" type="file" accept="image/*" capture="user" class="hide">
+      <img id="prev" class="hide" alt="" style="display:block;margin:8px auto 0;max-width:160px;border:2px solid #111">
+    </div>
+    <button class="in" id="bIn">Check In (آمد)</button>
+    <button class="out" id="bOut">Check Out (روانگی)</button>
+    <div id="wmsg"></div>
+  </div>
+  <div class="card hide" id="done">
+    <div class="msg ok" id="doneText"></div>
+    <a class="btn wa" id="waBtn" href="#" target="_blank">واٹس ایپ پر میسج بھیجیں</a>
+    <p style="color:#666;font-size:15px">حاضری محفوظ ہو گئی ہے۔ اب اوپر والا بٹن دبا کر میسج مالک کو ضرور بھیجیں۔</p>
+    <button class="dark small" id="again">واپس</button>
+  </div>
+</div>
+
+<!-- ADMIN -->
+<div id="admin" class="hide">
+  <div class="card" id="login">
+    <label for="apin">ایڈمن PIN</label>
+    <input id="apin" class="pin" type="password" inputmode="numeric" maxlength="6">
+    <button class="dark" id="bLogin">کھولیں</button>
+    <div id="amsg"></div>
+  </div>
+  <div id="panel" class="hide">
+    <div class="tabs noprint">
+      <button data-t="tToday" class="on">آج</button>
+      <button data-t="tSlip">تنخواہ سلپ</button>
+      <button data-t="tSet">سیٹنگ / QR</button>
+    </div>
+    <div class="card tab" id="tToday" style="margin-top:10px">
+      <div class="row"><h3 style="margin:0">آج کی حاضری</h3><button class="dark small" id="bRefresh" style="margin:0;max-width:120px">تازہ کریں</button></div>
+      <div id="todayTbl"></div>
+    </div>
+    <div class="card tab hide" id="tSlip" style="margin-top:10px">
+      <div class="noprint">
+        <label for="sName">نام</label><select id="sName"></select>
+        <div class="row">
+          <div><label for="sFrom">سے</label><input type="date" id="sFrom"></div>
+          <div><label for="sTo">تک</label><input type="date" id="sTo"></div>
+        </div>
+        <button class="dark" id="bSlip">حساب بنائیں</button>
+        <div id="smsg"></div>
+      </div>
+      <div id="slipOpts" class="hide noprint" style="margin-top:12px;border-top:1px solid #ddd;padding-top:8px">
+        <div class="row">
+          <button class="small dark" id="lUr" style="margin-top:0">اردو</button>
+          <button class="small" id="lEn" style="margin-top:0;background:#ddd;color:#111">English</button>
+        </div>
+        <label class="chk"><input type="checkbox" id="wLate"> لیٹ کی کٹوتی معاف</label>
+        <label class="chk"><input type="checkbox" id="wEarly"> جلدی جانے کی کٹوتی معاف</label>
+        <label for="advIn">ایڈوانس (کل رقم)</label>
+        <input id="advIn" type="number" inputmode="numeric" min="0">
+        <button class="dark small" id="bPrint">پرنٹ / PDF</button>
+      </div>
+      <div id="slip" class="slip" style="margin-top:12px"></div>
+    </div>
+    <div class="card tab hide" id="tSet" style="margin-top:10px">
+      <h3 style="margin-top:0">دکان کی لوکیشن</h3>
+      <p id="shopState"></p>
+      <p style="color:#666;font-size:15px">دکان کے بیچ میں کھڑے ہو کر یہ بٹن دبائیں۔ صرف ایک بار کرنا ہے۔</p>
+      <button class="dark" id="bShop">یہاں کی لوکیشن کو دکان بنائیں</button>
+      <div id="shopMsg"></div>
+      <h3>دکان پر لگانے والا QR کوڈ</h3>
+      <div id="qrBox" style="text-align:center">
+        <div style="font:700 26px/1.9 'Noto Nastaliq Urdu',serif">حاضری لگانے کے لیے اسکین کریں</div>
+        <div id="qr"></div>
+        <div class="ltr" style="text-align:center;font-weight:700">Scan for Check In / Check Out</div>
+      </div>
+      <button class="dark small noprint" id="bPrintQr">QR پرنٹ کریں</button>
+      <p class="ltr" id="wurl" style="font-size:13px;word-break:break-all;color:#666"></p>
+    </div>
+  </div>
+</div>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+(function(){
+var MODE=/[?&]admin=1/.test(location.search)?'admin':'worker';
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function show(el,on){el.classList.toggle('hide',!on)}
+function msg(box,text,ok){box.innerHTML=text?'<div class="msg '+(ok?'ok':'err')+'">'+esc(text)+'</div>':''}
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+var API='https://script.google.com/macros/s/AKfycby4IWFN-743nEZRqEFKHyg44PYpIZCV2yWJU5znLaVqk76rMjGWE-_t-tkmOqJ6qYpc/exec';
+function run(fn){var a=[].slice.call(arguments,1);return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:a}),credentials:'omit',redirect:'follow'}).then(function(r){return r.json()},function(){throw 'انٹرنیٹ کا مسئلہ ہے۔ دوبارہ کوشش کریں۔'}).then(function(j){if(!j.ok)throw j.error;return j.data})}
+function gps(){return new Promise(function(res,rej){
+  if(!navigator.geolocation)return rej('اس فون میں لوکیشن کی سہولت نہیں');
+  navigator.geolocation.getCurrentPosition(function(p){res(p.coords)},function(e){
+    rej(e.code===1?'لوکیشن کی اجازت نہیں دی گئی۔ براؤزر میں اس پیج کو لوکیشن کی اجازت دیں اور دوبارہ کوشش کریں۔':'لوکیشن نہیں ملی۔ GPS آن کریں اور دوبارہ کوشش کریں۔')},
+    {enableHighAccuracy:true,timeout:25000,maximumAge:0})})}
+
+if(MODE==='admin'){$('title').textContent='ایڈمن: حاضری اور تنخواہ';show($('admin'),true);admin()}else{show($('worker'),true);worker()}
+
+function worker(){
+  function tick(){var d=new Date();$('clock').textContent=d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Karachi'});$('today').textContent=d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Karachi'})}
+  tick();setInterval(tick,15000);
+  var dev=ls('hz_dev');if(!dev){dev='d'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);ls('hz_dev',dev)}
+  var NEED_PIC=false,PHOTO='';
+  // Front camera opens directly (capture="user"). A photo older than 2 minutes is refused, so gallery pictures can't be used.
+  $('camOpen').onclick=function(){PHOTO='';show($('prev'),false);msg($('wmsg'),'');$('cam').value='';$('cam').click()};
+  $('cam').onchange=function(){
+    var f=$('cam').files[0];if(!f)return;
+    if(!/^image\//.test(f.type||'image/'))return msg($('wmsg'),'صرف تصویر لیں');
+    if(f.lastModified&&Math.abs(Date.now()-f.lastModified)>120000)return msg($('wmsg'),'یہ پرانی تصویر ہے۔ کیمرا کھول کر ابھی نئی سیلفی لیں۔');
+    var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){
+      var w=im.width,h=im.height,k=Math.min(1,240/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);PHOTO=c.toDataURL('image/jpeg',0.6);
+      $('prev').src=PHOTO;show($('prev'),true);$('camOpen').textContent='📷 دوبارہ تصویر لیں'};im.src=rd.result};rd.readAsDataURL(f)};
+  run('getWorkerConfig').then(function(cfg){NEED_PIC=cfg.selfie;show($('selfieBox'),NEED_PIC);return cfg.names}).then(function(n){
+    $('name').innerHTML='<option value="">-- نام چنیں --</option>'+n.map(function(x){return '<option>'+esc(x)+'</option>'}).join('');
+    var last=ls('hz_name');if(last&&n.indexOf(last)>=0)$('name').value=last;
+  }).catch(function(e){msg($('wmsg'),e)});
+  function go(type){
+    var name=$('name').value,pin=$('pin').value.trim();
+    if(!name)return msg($('wmsg'),'پہلے اپنا نام چنیں');
+    if(!pin)return msg($('wmsg'),'اپنا PIN لکھیں');
+    if(NEED_PIC&&!PHOTO)return msg($('wmsg'),'پہلے کیمرا کھول کر اپنی تصویر لیں');
+    $('bIn').disabled=$('bOut').disabled=true;msg($('wmsg'),'لوکیشن لی جا رہی ہے...',true);
+    gps().then(function(c){msg($('wmsg'),'محفوظ ہو رہا ہے...',true);return run('punch',{name:name,pin:pin,type:type,lat:c.latitude,lng:c.longitude,acc:c.accuracy,device:dev,photo:PHOTO})})
+    .then(function(r){
+      if(!r.ok)return msg($('wmsg'),r.msg);
+      ls('hz_name',name);$('pin').value='';msg($('wmsg'),'');PHOTO='';show($('prev'),false);$('camOpen').textContent='📷 کیمرا کھولیں';
+      $('doneText').textContent=r.name+' : '+(r.type==='IN'?'Check In':'Check Out')+' ✓  '+r.time+'  ('+r.date+')';
+      $('waBtn').href=r.waUrl;show($('form'),false);show($('done'),true);
+    }).catch(function(e){msg($('wmsg'),e)}).then(function(){$('bIn').disabled=$('bOut').disabled=false});
+  }
+  $('bIn').onclick=function(){go('IN')};$('bOut').onclick=function(){go('OUT')};
+  $('again').onclick=function(){show($('done'),false);show($('form'),true)};
+}
+
+function admin(){
+  var PIN='',SLIP=null,LANG='ur',URL='';
+  $('bLogin').onclick=function(){
+    PIN=$('apin').value.trim();$('bLogin').disabled=true;
+    run('adminLogin',PIN).then(function(d){
+      show($('login'),false);show($('panel'),true);URL=location.origin+location.pathname;
+      $('sName').innerHTML=d.names.map(function(x){return '<option>'+esc(x)+'</option>'}).join('');
+      $('shopState').textContent=d.shopSet?('لوکیشن محفوظ ہے۔ حد: '+d.radius+' میٹر'):'لوکیشن ابھی محفوظ نہیں ہے۔ پہلے یہ کریں۔';
+      $('wurl').textContent=URL;
+      try{new QRCode($('qr'),{text:URL,width:260,height:260,correctLevel:QRCode.CorrectLevel.M})}catch(e){$('qr').textContent='QR نہیں بن سکا'}
+      renderToday(d.today);defaultPeriod();
+    }).catch(function(e){msg($('amsg'),e)}).then(function(){$('bLogin').disabled=false});
+  };
+  [].forEach.call(document.querySelectorAll('.tabs button'),function(b){b.onclick=function(){
+    [].forEach.call(document.querySelectorAll('.tabs button'),function(x){x.classList.toggle('on',x===b)});
+    [].forEach.call(document.querySelectorAll('.tab'),function(t){show(t,t.id===b.dataset.t)});
+  }});
+  function renderToday(rows){
+    function pic(u){return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u||'')?'<br><img src="'+u+'" alt="" style="width:64px;height:64px;object-fit:cover;border:1px solid #999">':''}
+    $('todayTbl').innerHTML='<table><tr><th>نام</th><th class="n">In</th><th class="n">Out</th><th>لیٹ</th></tr>'+rows.map(function(r){
+      return '<tr><td>'+esc(r.name)+(r.flag?'<br><small style="color:#b36b00">'+esc(r.flag)+'</small>':'')+'</td><td class="n">'+(r.inT?esc(r.inT):'<b style="color:#d7262e">نہیں آیا</b>')+pic(r.inPic)+'</td><td class="n">'+esc(r.outT)+pic(r.outPic)+'</td><td>'+(r.late?esc(r.late)+' منٹ':'')+'</td></tr>'}).join('')+'</table>';
+  }
+  $('bRefresh').onclick=function(){run('adminToday',PIN).then(renderToday).catch(function(e){alertBox(e)})};
+  function alertBox(e){msg($('smsg'),e)}
+  $('bShop').onclick=function(){
+    $('bShop').disabled=true;msg($('shopMsg'),'لوکیشن لی جا رہی ہے...',true);
+    gps().then(function(c){
+      if(c.accuracy>60)msg($('shopMsg'),'GPS کی درستی '+Math.round(c.accuracy)+' میٹر ہے، پھر بھی محفوظ کر رہے ہیں۔ بہتر ہو تو دروازے کے قریب دوبارہ کریں۔',true);
+      return run('adminSetShop',PIN,c.latitude,c.longitude,c.accuracy)}).then(function(t){msg($('shopMsg'),t,true);$('shopState').textContent='لوکیشن محفوظ ہے۔'})
+    .catch(function(e){msg($('shopMsg'),e)}).then(function(){$('bShop').disabled=false});
+  };
+  $('bPrintQr').onclick=function(){document.body.classList.add('qronly');window.print();document.body.classList.remove('qronly')};
+  function pad(n){return('0'+n).slice(-2)}
+  function fmt(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+  function defaultPeriod(){
+    // period that contains today, starting on the person's salary day (filled after first calc too)
+    var t=new Date();$('sTo').value=fmt(t);var s=new Date(t.getFullYear(),t.getMonth(),1);$('sFrom').value=fmt(s);
+  }
+  $('sName').onchange=function(){SLIP=null;$('slip').innerHTML='';show($('slipOpts'),false)};
+  $('bSlip').onclick=function(){
+    var n=$('sName').value,a=$('sFrom').value,b=$('sTo').value;if(!a||!b||a>b)return msg($('smsg'),'تاریخیں درست کریں');
+    $('bSlip').disabled=true;msg($('smsg'),'حساب ہو رہا ہے...',true);
+    run('adminSlip',PIN,n,a,b).then(function(r){SLIP=r;msg($('smsg'),'');
+      var adv=r.advances.reduce(function(s,x){return s+x.amount},0);$('advIn').value=adv||'';
+      show($('slipOpts'),true);renderSlip()}).catch(function(e){msg($('smsg'),e)}).then(function(){$('bSlip').disabled=false});
+  };
+  $('wLate').onchange=$('wEarly').onchange=$('advIn').oninput=function(){renderSlip()};
+  $('lUr').onclick=function(){LANG='ur';langBtns();renderSlip()};$('lEn').onclick=function(){LANG='en';langBtns();renderSlip()};
+  function langBtns(){$('lUr').style.background=LANG==='ur'?'#111':'#ddd';$('lUr').style.color=LANG==='ur'?'#fff':'#111';$('lEn').style.background=LANG==='en'?'#111':'#ddd';$('lEn').style.color=LANG==='en'?'#fff':'#111'}
+  $('bPrint').onclick=function(){window.print()};
+  var L={ur:{title:'تنخواہ کی سلپ',name:'نام',period:'مدت',salary:'ماہانہ تنخواہ',day:'ایک دن',min:'ایک منٹ',date:'تاریخ',in:'آمد',out:'روانگی',st:'کیفیت',late:'لیٹ (منٹ)',early:'جلدی (منٹ)',ot:'اوور ٹائم (منٹ)',cut:'کٹوتی',add:'اضافہ',
+      s:{present:'حاضر',absent:'غیر حاضر',friday:'جمعہ (چھٹی)',friwork:'جمعہ کام (+1 دن)',holiday:'چھٹی',before:'سسٹم سے پہلے',notjoined:'ابھی شامل نہیں',future:'—',pending:'آج',noout:'روانگی درج نہیں'},
+      sum:'خلاصہ',abs:'غیر حاضری',lateT:'لیٹ',earlyT:'جلدی جانا',otT:'اوور ٹائم',fri:'جمعہ کام',nj:'شمولیت سے پہلے کے دن',adv:'ایڈوانس',waived:'معاف',net:'قابلِ ادائیگی رقم',days:'دن',mins:'منٹ',sign1:'وصول کنندہ',sign2:'مالک'},
+    en:{title:'Pay Slip',name:'Name',period:'Period',salary:'Monthly salary',day:'One day',min:'One minute',date:'Date',in:'In',out:'Out',st:'Status',late:'Late (min)',early:'Early (min)',ot:'Overtime (min)',cut:'Deduction',add:'Addition',
+      s:{present:'Present',absent:'Absent',friday:'Friday (off)',friwork:'Friday worked (+1 day)',holiday:'Holiday',before:'Before system',notjoined:'Not joined yet',future:'—',pending:'Today',noout:'No check-out'},
+      sum:'Summary',abs:'Absence',lateT:'Late',earlyT:'Early leaving',otT:'Overtime',fri:'Friday work',nj:'Days before joining',adv:'Advance',waived:'waived',net:'Net payable',days:'days',mins:'min',sign1:'Received by',sign2:'Owner'}};
+  function rs(x){return 'Rs '+Math.round(x).toLocaleString('en-US')}
+  function t12(t){if(!t)return '';var p=t.split(':'),h=+p[0];return ((h%12)||12)+':'+p[1]+(h<12?' AM':' PM')}
+  function dshow(d){var p=d.split('-');return p[2]+'-'+p[1]+'-'+p[0]}
+  function renderSlip(){
+    if(!SLIP)return;var r=SLIP,l=L[LANG],t=r.totals,wl=$('wLate').checked,we=$('wEarly').checked,adv=Number($('advIn').value)||0;
+    var box=$('slip');box.dir=LANG==='ur'?'rtl':'ltr';box.style.textAlign=LANG==='ur'?'right':'left';
+    var lateAmt=t.lateMin*r.perMin,earlyAmt=t.earlyMin*r.perMin,otAmt=t.otMin*r.perMin,absAmt=t.absent*r.dayRate,friAmt=t.fridayWork*r.dayRate,njAmt=t.notJoined*r.dayRate;
+    var net=r.salary-absAmt-njAmt-(wl?0:lateAmt)-(we?0:earlyAmt)+otAmt+friAmt-adv;
+    var rows=r.days.map(function(d){
+      var cut=d.status==='present'||d.status==='noout'?((wl?0:d.late)+(we?0:d.early))*r.perMin:d.cut;
+      return '<tr class="st-'+d.status+'"><td class="n">'+dshow(d.date)+'</td><td class="n">'+t12(d.inT)+'</td><td class="n">'+t12(d.outT)+'</td><td>'+esc(l.s[d.status]||d.status)+(d.holName?' ('+esc(d.holName)+')':'')+(d.flag?'<br><small>'+esc(d.flag)+'</small>':'')+'</td><td>'+(d.late||'')+'</td><td>'+(d.early||'')+'</td><td>'+(d.ot||'')+'</td><td class="n">'+(cut?'-'+Math.round(cut):'')+(d.add?' +'+Math.round(d.add):'')+'</td></tr>'}).join('');
+    function line(label,detail,amt,sign){return '<tr><td>'+label+'</td><td>'+detail+'</td><td class="n">'+(sign||'')+rs(amt)+'</td></tr>'}
+    box.innerHTML='<h2>'+l.title+'</h2>'+
+      '<table class="sum"><tr><td>'+l.name+'</td><td colspan="2">'+esc(r.name)+'</td></tr><tr><td>'+l.period+'</td><td colspan="2" class="n">'+dshow(r.start)+' → '+dshow(r.end)+'</td></tr>'+
+      '<tr><td>'+l.salary+'</td><td>'+l.day+' '+rs(r.dayRate)+' · '+l.min+' Rs '+r.perMin.toFixed(2)+'</td><td class="n">'+rs(r.salary)+'</td></tr></table>'+
+      '<div style="overflow-x:auto;margin-top:10px"><table><tr><th class="n">'+l.date+'</th><th class="n">'+l.in+'</th><th class="n">'+l.out+'</th><th>'+l.st+'</th><th>'+l.late+'</th><th>'+l.early+'</th><th>'+l.ot+'</th><th class="n">Rs</th></tr>'+rows+'</table></div>'+
+      '<h3>'+l.sum+'</h3><table>'+
+      line(l.salary,'',r.salary)+
+      (t.absent?line(l.abs,t.absent+' '+l.days,absAmt,'- '):'')+
+      (t.notJoined?line(l.nj,t.notJoined+' '+l.days,njAmt,'- '):'')+
+      (t.lateMin?line(l.lateT,t.lateMin+' '+l.mins+(wl?' ('+l.waived+')':''),wl?0:lateAmt,'- '):'')+
+      (t.earlyMin?line(l.earlyT,t.earlyMin+' '+l.mins+(we?' ('+l.waived+')':''),we?0:earlyAmt,'- '):'')+
+      (t.otMin?line(l.otT,t.otMin+' '+l.mins,otAmt,'+ '):'')+
+      (t.fridayWork?line(l.fri,t.fridayWork+' '+l.days,friAmt,'+ '):'')+
+      (adv?line(l.adv,'',adv,'- '):'')+
+      '<tr class="tot"><td>'+l.net+'</td><td></td><td class="n">'+rs(net)+'</td></tr></table>'+
+      '<div class="row" style="margin-top:36px"><div style="border-top:1px solid #111">'+l.sign1+'</div><div style="border-top:1px solid #111">'+l.sign2+'</div></div>';
+  }
+}
+})();
+</script>
+<style>body.qronly .wrap>*:not(#admin),body.qronly .tabs,body.qronly .tab:not(#tSet){display:none!important}
+@media print{body.qronly #tSet>*:not(#qrBox){display:none!important}body.qronly #qrBox{margin-top:40mm}}</style>
+</body>
+</html>
