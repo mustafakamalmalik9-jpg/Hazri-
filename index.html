@@ -86,7 +86,7 @@ td.n,th.n{direction:ltr;text-align:left;white-space:nowrap}
   <div id="panel" class="hide">
     <div class="tabs noprint">
       <button data-t="tToday" class="on">آج</button>
-      <button data-t="tSlip">تنخواہ سلپ</button>
+      <button data-t="tSlip">وظیفہ سلپ</button>
       <button data-t="tSet">سیٹنگ / QR</button>
     </div>
     <div class="card tab" id="tToday" style="margin-top:10px">
@@ -152,7 +152,7 @@ function gps(){return new Promise(function(res,rej){
     rej(e.code===1?'لوکیشن کی اجازت نہیں دی گئی۔ براؤزر میں اس پیج کو لوکیشن کی اجازت دیں اور دوبارہ کوشش کریں۔':'لوکیشن نہیں ملی۔ GPS آن کریں اور دوبارہ کوشش کریں۔')},
     {enableHighAccuracy:true,timeout:25000,maximumAge:0})})}
 
-if(MODE==='admin'){$('title').textContent='ایڈمن: حاضری اور تنخواہ';show($('admin'),true);admin()}else{show($('worker'),true);worker()}
+if(MODE==='admin'){$('title').textContent='ایڈمن: حاضری اور وظیفہ';show($('admin'),true);admin()}else{show($('worker'),true);worker()}
 
 function worker(){
   function tick(){var d=new Date();$('clock').textContent=d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Karachi'});$('today').textContent=d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Karachi'})}
@@ -241,10 +241,10 @@ function admin(){
   $('lUr').onclick=function(){LANG='ur';langBtns();renderSlip()};$('lEn').onclick=function(){LANG='en';langBtns();renderSlip()};
   function langBtns(){$('lUr').style.background=LANG==='ur'?'#111':'#ddd';$('lUr').style.color=LANG==='ur'?'#fff':'#111';$('lEn').style.background=LANG==='en'?'#111':'#ddd';$('lEn').style.color=LANG==='en'?'#fff':'#111'}
   $('bPrint').onclick=function(){window.print()};
-  var L={ur:{title:'تنخواہ کی سلپ',name:'نام',period:'مدت',salary:'ماہانہ تنخواہ',day:'ایک دن',min:'ایک منٹ',date:'تاریخ',in:'آمد',out:'روانگی',st:'کیفیت',late:'لیٹ (منٹ)',early:'جلدی (منٹ)',ot:'اوور ٹائم (منٹ)',cut:'کٹوتی',add:'اضافہ',
+  var L={ur:{title:'وظیفے کی سلپ',name:'نام',period:'مدت',salary:'ماہانہ وظیفہ',day:'ایک دن',min:'ایک منٹ',date:'تاریخ',in:'آمد',out:'روانگی',st:'کیفیت',late:'لیٹ (منٹ)',early:'جلدی (منٹ)',ot:'اوور ٹائم (منٹ)',cut:'کٹوتی',add:'اضافہ',
       s:{present:'حاضر',absent:'غیر حاضر',friday:'جمعہ (چھٹی)',friwork:'جمعہ کام (+1 دن)',holiday:'چھٹی',before:'سسٹم سے پہلے',notjoined:'ابھی شامل نہیں',future:'—',pending:'آج',noout:'روانگی درج نہیں'},
       sum:'خلاصہ',abs:'غیر حاضری',lateT:'لیٹ',earlyT:'جلدی جانا',otT:'اوور ٹائم',fri:'جمعہ کام',nj:'شمولیت سے پہلے کے دن',adv:'ایڈوانس',waived:'معاف',net:'قابلِ ادائیگی رقم',days:'دن',mins:'منٹ',sign1:'وصول کنندہ',sign2:'مالک'},
-    en:{title:'Pay Slip',name:'Name',period:'Period',salary:'Monthly salary',day:'One day',min:'One minute',date:'Date',in:'In',out:'Out',st:'Status',late:'Late (min)',early:'Early (min)',ot:'Overtime (min)',cut:'Deduction',add:'Addition',
+    en:{title:'Stipend Slip',name:'Name',period:'Period',salary:'Monthly stipend',day:'One day',min:'One minute',date:'Date',in:'In',out:'Out',st:'Status',late:'Late (min)',early:'Early (min)',ot:'Overtime (min)',cut:'Deduction',add:'Addition',
       s:{present:'Present',absent:'Absent',friday:'Friday (off)',friwork:'Friday worked (+1 day)',holiday:'Holiday',before:'Before system',notjoined:'Not joined yet',future:'—',pending:'Today',noout:'No check-out'},
       sum:'Summary',abs:'Absence',lateT:'Late',earlyT:'Early leaving',otT:'Overtime',fri:'Friday work',nj:'Days before joining',adv:'Advance',waived:'waived',net:'Net payable',days:'days',mins:'min',sign1:'Received by',sign2:'Owner'}};
   function rs(x){return 'Rs '+Math.round(x).toLocaleString('en-US')}
