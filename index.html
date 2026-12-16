@@ -154,7 +154,7 @@ function show(el,on){el.classList.toggle('hide',!on)}
 function msg(box,text,ok){box.innerHTML=text?'<div class="msg '+(ok?'ok':'err')+'">'+esc(text)+'</div>':''}
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 var API='https://script.google.com/macros/s/AKfycby4IWFN-743nEZRqEFKHyg44PYpIZCV2yWJU5znLaVqk76rMjGWE-_t-tkmOqJ6qYpc/exec';
-function run(fn){var a=[].slice.call(arguments,1);return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:a}),credentials:'omit',redirect:'follow'}).then(function(r){return r.json()},function(){throw 'انٹرنیٹ کا مسئلہ ہے۔ دوبارہ کوشش کریں۔'}).then(function(j){if(!j.ok)throw j.error;return j.data})}
+function run(fn){var a=[].slice.call(arguments,1);return new Promise(function(res,rej){var x=new XMLHttpRequest();x.open('POST',API,true);x.setRequestHeader('Content-Type','text/plain;charset=utf-8');x.timeout=30000;x.onload=function(){var j;try{j=JSON.parse(x.responseText)}catch(e){return rej('سسٹم سے جواب نہیں ملا ('+x.status+')۔ دوبارہ کوشش کریں۔')}if(!j.ok)return rej(j.error);res(j.data)};x.onerror=function(){rej('انٹرنیٹ کا مسئلہ ہے۔ دوبارہ کوشش کریں۔')};x.ontimeout=function(){rej('انٹرنیٹ بہت سست ہے، جواب نہیں آیا۔ دوبارہ کوشش کریں۔')};x.send(JSON.stringify({fn:fn,args:a}))})}
 function gps(){return new Promise(function(res,rej){
   if(!navigator.geolocation)return rej('اس فون میں لوکیشن کی سہولت نہیں');
   navigator.geolocation.getCurrentPosition(function(p){res(p.coords)},function(e){
@@ -181,7 +181,7 @@ function worker(){
   run('getWorkerConfig').then(function(cfg){NEED_PIC=cfg.selfie;show($('selfieBox'),NEED_PIC);return cfg.names}).then(function(n){
     $('name').innerHTML='<option value="">-- نام چنیں --</option>'+n.map(function(x){return '<option>'+esc(x)+'</option>'}).join('');
     var last=ls('hz_name');if(last&&n.indexOf(last)>=0)$('name').value=last;
-  }).catch(function(e){msg($('wmsg'),e)});
+  }).catch(function(e){$('name').innerHTML='<option value="">نام لوڈ نہیں ہوئے</option>';$('wmsg').innerHTML='<div class="msg err">'+esc(e)+'<br>انٹرنیٹ چیک کریں، پھر نیچے والا بٹن دبائیں۔</div><button class="dark small" onclick="location.reload()">دوبارہ کوشش کریں</button>'});
   function go(type){
     var name=$('name').value,pin=$('pin').value.trim();
     if(!name)return msg($('wmsg'),'پہلے اپنا نام چنیں');
