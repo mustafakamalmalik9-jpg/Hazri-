@@ -92,6 +92,15 @@ td.n,th.n{direction:ltr;text-align:left;white-space:nowrap}
     <div class="card tab" id="tToday" style="margin-top:10px">
       <div class="row"><h3 style="margin:0">آج کی حاضری</h3><button class="dark small" id="bRefresh" style="margin:0;max-width:120px">تازہ کریں</button></div>
       <div id="todayTbl"></div>
+      <h3 style="margin-bottom:0">بھولا ہوا Check Out لگائیں</h3>
+      <p style="color:#666;font-size:15px;margin:4px 0">اگر کوئی Check Out بھول کر چلا گیا تو یہاں اس کے جانے کا اصل وقت ڈالیں۔ نہ ڈالیں تو اس دن کی کٹوتی یا اوور ٹائم نہیں لگے گا اور سلپ پر «روانگی درج نہیں» لکھا آئے گا۔</p>
+      <label for="oName">نام</label><select id="oName"></select>
+      <div class="row">
+        <div><label for="oDate">تاریخ</label><input type="date" id="oDate"></div>
+        <div><label for="oTime">جانے کا وقت</label><input type="time" id="oTime" value="21:00"></div>
+      </div>
+      <button class="dark small" id="bAddOut">Check Out لگائیں</button>
+      <div id="omsg"></div>
     </div>
     <div class="card tab hide" id="tSlip" style="margin-top:10px">
       <div class="noprint">
@@ -184,6 +193,7 @@ function worker(){
       if(!r.ok)return msg($('wmsg'),r.msg);
       ls('hz_name',name);$('pin').value='';msg($('wmsg'),'');PHOTO='';show($('prev'),false);$('camOpen').textContent='📷 کیمرا کھولیں';
       $('doneText').textContent=r.name+' : '+(r.type==='IN'?'Check In':'Check Out')+' ✓  '+r.time+'  ('+r.date+')';
+      if(r.note){var nd=document.createElement('div');nd.className='msg err';nd.textContent=r.note;$('doneText').appendChild(nd)}
       $('waBtn').href=r.waUrl;show($('form'),false);show($('done'),true);
     }).catch(function(e){msg($('wmsg'),e)}).then(function(){$('bIn').disabled=$('bOut').disabled=false});
   }
@@ -197,7 +207,8 @@ function admin(){
     PIN=$('apin').value.trim();$('bLogin').disabled=true;
     run('adminLogin',PIN).then(function(d){
       show($('login'),false);show($('panel'),true);URL=location.origin+location.pathname;
-      $('sName').innerHTML=d.names.map(function(x){return '<option>'+esc(x)+'</option>'}).join('');
+      $('sName').innerHTML=$('oName').innerHTML=d.names.map(function(x){return '<option>'+esc(x)+'</option>'}).join('');
+      $('oDate').value=new Date(Date.now()-864e5).toLocaleDateString('en-CA',{timeZone:'Asia/Karachi'});
       $('shopState').textContent=d.shopSet?('لوکیشن محفوظ ہے۔ حد: '+d.radius+' میٹر'):'لوکیشن ابھی محفوظ نہیں ہے۔ پہلے یہ کریں۔';
       $('wurl').textContent=URL;
       try{new QRCode($('qr'),{text:URL,width:260,height:260,correctLevel:QRCode.CorrectLevel.M})}catch(e){$('qr').textContent='QR نہیں بن سکا'}
@@ -213,6 +224,10 @@ function admin(){
     $('todayTbl').innerHTML='<table><tr><th>نام</th><th class="n">In</th><th class="n">Out</th><th>لیٹ</th></tr>'+rows.map(function(r){
       return '<tr><td>'+esc(r.name)+(r.flag?'<br><small style="color:#b36b00">'+esc(r.flag)+'</small>':'')+'</td><td class="n">'+(r.inT?esc(r.inT):'<b style="color:#d7262e">نہیں آیا</b>')+pic(r.inPic)+'</td><td class="n">'+esc(r.outT)+pic(r.outPic)+'</td><td>'+(r.late?esc(r.late)+' منٹ':'')+'</td></tr>'}).join('')+'</table>';
   }
+  $('bAddOut').onclick=function(){
+    var b=$('bAddOut');b.disabled=true;msg($('omsg'),'');
+    run('adminAddOut',PIN,$('oName').value,$('oDate').value,$('oTime').value).then(function(t){msg($('omsg'),t,true);return run('adminToday',PIN).then(renderToday)}).catch(function(e){msg($('omsg'),e)}).then(function(){b.disabled=false});
+  };
   $('bRefresh').onclick=function(){run('adminToday',PIN).then(renderToday).catch(function(e){alertBox(e)})};
   function alertBox(e){msg($('smsg'),e)}
   $('bShop').onclick=function(){
