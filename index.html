@@ -59,8 +59,8 @@ td.n,th.n{direction:ltr;text-align:left;white-space:nowrap}
     <input id="pin" class="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off">
     <div id="selfieBox" class="hide">
       <label>سیلفی</label>
-      <button type="button" class="dark small" id="camOpen" style="margin-top:0">📷 کیمرا کھولیں</button>
-      <input id="cam" type="file" accept="image/*" capture="user" class="hide">
+      <label for="cam" class="btn dark small" id="camOpen" style="margin-top:0;display:block">📷 کیمرا کھولیں</label>
+      <input id="cam" type="file" accept="image/*" capture="user" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
       <img id="prev" class="hide" alt="" style="display:block;margin:8px auto 0;max-width:160px;border:2px solid #111">
     </div>
     <button class="in" id="bIn">Check In (آمد)</button>
@@ -169,7 +169,7 @@ function worker(){
   var dev=ls('hz_dev');if(!dev){dev='d'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);ls('hz_dev',dev)}
   var NEED_PIC=false,PHOTO='';
   // Front camera opens directly (capture="user"). A photo older than 2 minutes is refused, so gallery pictures can't be used.
-  $('camOpen').onclick=function(){PHOTO='';show($('prev'),false);msg($('wmsg'),'');$('cam').value='';$('cam').click()};
+  $('camOpen').onclick=function(){PHOTO='';show($('prev'),false);msg($('wmsg'),'');$('cam').value=''}; // the label opens the camera itself (works in more phone browsers than a script click)
   $('cam').onchange=function(){
     var f=$('cam').files[0];if(!f)return;
     if(!/^image\//.test(f.type||'image/'))return msg($('wmsg'),'صرف تصویر لیں');
