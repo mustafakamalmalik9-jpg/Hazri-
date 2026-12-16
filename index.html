@@ -40,6 +40,8 @@ td.n,th.n{direction:ltr;text-align:left;white-space:nowrap}
 .st-absent{color:var(--red)}.st-friwork{color:var(--green)}.st-noout{color:#b36b00}
 .ltr{direction:ltr;text-align:left}
 @media print{.noprint,.top{display:none!important}body{background:#fff}.card{box-shadow:none;padding:0}.wrap{max-width:none}}
+
+html,body{max-width:100%;overflow-x:hidden}
 </style>
 </head>
 <body>
@@ -60,7 +62,7 @@ td.n,th.n{direction:ltr;text-align:left;white-space:nowrap}
     <div id="selfieBox" class="hide">
       <label>سیلفی</label>
       <label for="cam" class="btn dark small" id="camOpen" style="margin-top:0;display:block">📷 کیمرا کھولیں</label>
-      <input id="cam" type="file" accept="image/*" capture="user" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+      <input id="cam" type="file" accept="image/*" capture="user" style="position:fixed;top:0;right:0;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0);pointer-events:none">
       <video id="vid" class="hide" autoplay playsinline muted style="display:block;width:100%;max-width:320px;margin:8px auto 0;border:2px solid #111;transform:scaleX(-1)"></video>
       <button type="button" class="in small hide" id="snap">📸 تصویر لیں</button>
       <img id="prev" class="hide" alt="" style="display:block;margin:8px auto 0;max-width:160px;border:2px solid #111">
