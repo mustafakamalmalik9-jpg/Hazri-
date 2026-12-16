@@ -61,6 +61,8 @@ td.n,th.n{direction:ltr;text-align:left;white-space:nowrap}
       <label>سیلفی</label>
       <label for="cam" class="btn dark small" id="camOpen" style="margin-top:0;display:block">📷 کیمرا کھولیں</label>
       <input id="cam" type="file" accept="image/*" capture="user" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+      <video id="vid" class="hide" autoplay playsinline muted style="display:block;width:100%;max-width:320px;margin:8px auto 0;border:2px solid #111;transform:scaleX(-1)"></video>
+      <button type="button" class="in small hide" id="snap">📸 تصویر لیں</button>
       <img id="prev" class="hide" alt="" style="display:block;margin:8px auto 0;max-width:160px;border:2px solid #111">
     </div>
     <button class="in" id="bIn">Check In (آمد)</button>
@@ -169,7 +171,28 @@ function worker(){
   var dev=ls('hz_dev');if(!dev){dev='d'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);ls('hz_dev',dev)}
   var NEED_PIC=false,PHOTO='';
   // Front camera opens directly (capture="user"). A photo older than 2 minutes is refused, so gallery pictures can't be used.
-  $('camOpen').onclick=function(){PHOTO='';show($('prev'),false);msg($('wmsg'),'');$('cam').value=''}; // the label opens the camera itself (works in more phone browsers than a script click)
+  // Live camera inside the page first (no switch to the camera app, so low-memory phones don't reload the page).
+  // If that isn't possible (old phone, inside Google's frame, permission refused), fall back to the phone camera app.
+  var STREAM=null,LIVE=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&window.top===window&&window.isSecureContext!==false;
+  function stopCam(){if(STREAM){STREAM.getTracks().forEach(function(t){t.stop()});STREAM=null}show($('vid'),false);show($('snap'),false)}
+  $('camOpen').onclick=function(e){
+    PHOTO='';show($('prev'),false);msg($('wmsg'),'');$('cam').value='';
+    if(!LIVE)return; // the label opens the camera app by itself
+    e.preventDefault();stopCam();
+    navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:640}},audio:false}).then(function(st){
+      STREAM=st;$('vid').srcObject=st;show($('vid'),true);show($('snap'),true);
+    }).catch(function(err){
+      LIVE=false;
+      msg($('wmsg'),(err&&(err.name==='NotAllowedError'||err.name==='SecurityError'))?'کیمرے کی اجازت نہیں ملی۔ اوپر 🔒 دبا کر Camera کو Allow کریں، یا دوبارہ «کیمرا کھولیں» دبائیں۔':'دوبارہ «کیمرا کھولیں» دبائیں۔');
+    });
+  };
+  $('snap').onclick=function(){
+    var v=$('vid'),w=v.videoWidth,h=v.videoHeight;if(!w)return;
+    var k=Math.min(1,240/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
+    c.getContext('2d').drawImage(v,0,0,c.width,c.height);PHOTO=c.toDataURL('image/jpeg',0.6);
+    stopCam();$('prev').src=PHOTO;show($('prev'),true);$('camOpen').textContent='📷 دوبارہ تصویر لیں';
+  };
+  $('name').onchange=function(){ls('hz_name',$('name').value)};
   $('cam').onchange=function(){
     var f=$('cam').files[0];if(!f)return;
     if(!/^image\//.test(f.type||'image/'))return msg($('wmsg'),'صرف تصویر لیں');
