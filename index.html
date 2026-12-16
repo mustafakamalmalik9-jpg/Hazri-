@@ -93,11 +93,11 @@ td.n,th.n{direction:ltr;text-align:left;white-space:nowrap}
       <div class="row"><h3 style="margin:0">آج کی حاضری</h3><button class="dark small" id="bRefresh" style="margin:0;max-width:120px">تازہ کریں</button></div>
       <div id="todayTbl"></div>
       <h3 style="margin-bottom:0">بھولا ہوا Check Out لگائیں</h3>
-      <p style="color:#666;font-size:15px;margin:4px 0">اگر کوئی Check Out بھول کر چلا گیا تو یہاں اس کے جانے کا اصل وقت ڈالیں۔ نہ ڈالیں تو اس دن کی کٹوتی یا اوور ٹائم نہیں لگے گا اور سلپ پر «روانگی درج نہیں» لکھا آئے گا۔</p>
+      <p style="color:#666;font-size:15px;margin:4px 0">جو رات 12 بجے تک Check Out نہ کرے، اس کا رات 9 بجے کا Check Out خود لگ جاتا ہے: کوئی کٹوتی نہیں اور کوئی اوور ٹائم نہیں۔ اگر آپ خود کسی دن کا اصل وقت ڈالنا چاہیں تو یہاں ڈال سکتے ہیں۔</p>
       <label for="oName">نام</label><select id="oName"></select>
       <div class="row">
         <div><label for="oDate">تاریخ</label><input type="date" id="oDate"></div>
-        <div><label for="oTime">جانے کا وقت</label><input type="time" id="oTime" value="21:00"></div>
+        <div><label for="oTime">جانے کا وقت</label><input type="time" id="oTime" value="22:00"></div>
       </div>
       <button class="dark small" id="bAddOut">Check Out لگائیں</button>
       <div id="omsg"></div>
@@ -221,8 +221,8 @@ function admin(){
   }});
   function renderToday(rows){
     function pic(u){return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u||'')?'<br><img src="'+u+'" alt="" style="width:64px;height:64px;object-fit:cover;border:1px solid #999">':''}
-    $('todayTbl').innerHTML='<table><tr><th>نام</th><th class="n">In</th><th class="n">Out</th><th>لیٹ</th></tr>'+rows.map(function(r){
-      return '<tr><td>'+esc(r.name)+(r.flag?'<br><small style="color:#b36b00">'+esc(r.flag)+'</small>':'')+'</td><td class="n">'+(r.inT?esc(r.inT):'<b style="color:#d7262e">نہیں آیا</b>')+pic(r.inPic)+'</td><td class="n">'+esc(r.outT)+pic(r.outPic)+'</td><td>'+(r.late?esc(r.late)+' منٹ':'')+'</td></tr>'}).join('')+'</table>';
+    $('todayTbl').innerHTML='<table><tr><th>نام</th><th class="n">In</th><th class="n">Out</th><th>لیٹ</th><th>اوور ٹائم</th></tr>'+rows.map(function(r){
+      return '<tr><td>'+esc(r.name)+(r.flag?'<br><small style="color:#b36b00">'+esc(r.flag)+'</small>':'')+'</td><td class="n">'+(r.inT?esc(r.inT):'<b style="color:#d7262e">نہیں آیا</b>')+pic(r.inPic)+'</td><td class="n">'+esc(r.outT)+pic(r.outPic)+'</td><td>'+(r.late?esc(r.late)+' منٹ':'')+'</td><td>'+(r.ot?esc(r.ot)+' منٹ':'')+'</td></tr>'}).join('')+'</table>';
   }
   $('bAddOut').onclick=function(){
     var b=$('bAddOut');b.disabled=true;msg($('omsg'),'');
