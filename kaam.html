@@ -81,6 +81,8 @@ button:disabled{opacity:.5}
 
   <div id="t_block" class="card hide">
     <label for="b_cust">Customer ka naam *</label><input id="b_cust" list="dl_cust">
+    <label>Block kaunsa</label>
+    <div class="seg"><label><input type="radio" name="b_thick" value="6" checked><span>6 mm</span></label><label><input type="radio" name="b_thick" value="5"><span>5 mm</span></label></div>
     <label for="b_file">File / block ka naam</label><input id="b_file">
     <label for="b_unit">Naap kis mein</label><select id="b_unit"><option value="mm">mm</option><option value="in">Inch</option></select>
     <div class="row"><div><label for="b_w">Chaurai</label><input id="b_w" type="number" inputmode="decimal" step="any" min="0"></div><div><label for="b_h">Lambai</label><input id="b_h" type="number" inputmode="decimal" step="any" min="0"></div></div>
@@ -139,12 +141,12 @@ async function save(btn,msgId,type,data,clear,extra){const b=$(btn);b.disabled=t
 $('s_go').onclick=()=>save('s_go','s_msg','sheet',{file:$('s_file').value,sheetType:$('s_type').value,mode:mode(),unit:$('s_unit').value,w:$('s_w').value,h:$('s_h').value,count:mode()==='full'?$('s_full').value:$('s_cnt').value,sheetSize:$('s_size').value,note:$('s_note').value},['s_file','s_w','s_h','s_full','s_note','s_pic'],{photo:PHOTO}).then(()=>{PHOTO='';$('prev').classList.add('hide');$('s_cnt').value=1;calc()});
 $('c_go').onclick=()=>save('c_go','c_msg','cod',{courier:$('c_cour').value,customer:$('c_cust').value,phone:$('c_ph').value,city:$('c_city').value,tracking:$('c_trk').value,cod:$('c_cod').value,charge:$('c_chg').value,note:$('c_note').value},['c_cust','c_ph','c_city','c_trk','c_cod','c_chg','c_note']);
 $('k_go').onclick=()=>save('k_go','k_msg','khata',{customer:$('k_cust').value,kind:document.querySelector('[name=k_kind]:checked').value,amount:$('k_amt').value,note:$('k_note').value},['k_cust','k_amt','k_note']);
-$('b_go').onclick=()=>save('b_go','b_msg','block',{customer:$('b_cust').value,file:$('b_file').value,unit:$('b_unit').value,w:$('b_w').value,h:$('b_h').value,count:$('b_cnt').value,note:$('b_note').value},['b_file','b_w','b_h','b_note']).then(()=>{$('b_cnt').value=1});
+$('b_go').onclick=()=>save('b_go','b_msg','block',{customer:$('b_cust').value,thick:document.querySelector('[name=b_thick]:checked').value,file:$('b_file').value,unit:$('b_unit').value,w:$('b_w').value,h:$('b_h').value,count:$('b_cnt').value,note:$('b_note').value},['b_file','b_w','b_h','b_note']).then(()=>{$('b_cnt').value=1});
 async function loadMine(){try{const r=await run('mine');const got=new Set(r.filter(x=>x.type==='codgot').map(x=>x.data.ref));
   $('mine').innerHTML=r.filter(x=>x.type!=='codgot').map(x=>{const d=x.data;let t='',s='';
     if(x.type==='sheet'){t=d.file+' · '+d.sheetType;s=d.mode==='full'?d.count+' poori sheet':d.w+' x '+d.h+' '+({ft:'ft',in:'inch',mm:'mm'}[d.unit]||'')+(d.count>1?' × '+d.count:'')}
     else if(x.type==='cod'){t=d.customer+' · '+d.courier;s=(d.tracking?'Tracking '+d.tracking+' · ':'')+'COD Rs '+d.cod}
-    else if(x.type==='block'){t=d.customer+(d.file?' · '+d.file:'');s=d.w+' x '+d.h+' '+(d.unit==='in'?'inch':'mm')+(d.count>1?' × '+d.count:'')}
+    else if(x.type==='block'){t=d.customer+' · '+(d.thick||'6')+'mm block'+(d.file?' · '+d.file:'');s=d.w+' x '+d.h+' '+(d.unit==='in'?'inch':'mm')+(d.count>1?' × '+d.count:'')}
     else if(x.type==='khata'){t=d.customer;s=(d.kind==='received'?'Payment mili':'Kaam / bill')+' · Rs '+d.amount}
     return '<div class="item"><b>'+esc(t)+'</b><small>'+esc(x.time)+' · '+esc(s)+'</small>'+(x.type==='cod'&&d.cod>0?(got.has(x.id)?'<div class="hint">COD mil gaya ✓</div>':'<button class="sm" data-cod="'+esc(x.id)+'">COD mil gaya</button>'):'')+'</div>'}).join('')||'<div class="hint">Abhi koi entry nahi.</div>'}catch(e){$('mine').innerHTML='<div class="hint">'+esc(e)+'</div>'}}
 $('mine').onclick=async e=>{const b=e.target.closest('[data-cod]');if(!b)return;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Pakka mil gaya?';return}b.disabled=true;try{await run('codGot',{ref:b.dataset.cod});loadMine()}catch(err){b.disabled=false;b.textContent=String(err)}};
