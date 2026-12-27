@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kaam Entry</title>
+<link rel="manifest" href="kaam.webmanifest">
+<meta name="theme-color" content="#0b7d84">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kaam Entry">
+<link rel="icon" href="kaam-icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="kaam-icon-192.png">
 <style>
 :root{--ink:#13212a;--mute:#5a6b76;--line:#d9e1e5;--bg:#eef2f3;--acc:#0b7d84;--ok:#17773a;--err:#b8402b}
 *{box-sizing:border-box;min-width:0}
@@ -73,8 +78,9 @@ button:disabled{opacity:.5}
   <div id="t_khata" class="card hide">
     <label for="k_cust">Customer ka naam *</label><input id="k_cust" list="dl_cust"><datalist id="dl_cust"></datalist>
     <label>Kya hua</label>
-    <div class="seg"><label><input type="radio" name="k_kind" value="bill" checked><span>Kaam / bill diya</span></label><label><input type="radio" name="k_kind" value="received"><span>Payment mili</span></label></div>
-    <label for="k_amt">Raqam (Rs) *</label><input id="k_amt" type="number" inputmode="numeric" min="0">
+    <div class="seg"><label><input type="radio" name="k_kind" value="bill" checked><span>Kaam hua</span></label><label><input type="radio" name="k_kind" value="pending"><span>Payment baqi</span></label><label><input type="radio" name="k_kind" value="received"><span>Payment mili</span></label></div>
+    <label for="k_work">Kya kaam hua</label><input id="k_work" placeholder="Jaise: 20 name plates, 3mm black">
+    <label for="k_amt">Raqam (Rs) <span id="k_opt">(maloom ho to)</span></label><input id="k_amt" type="number" inputmode="numeric" min="0">
     <label for="k_note">Note</label><input id="k_note">
     <button id="k_go">Save karein</button><div id="k_msg"></div>
   </div>
@@ -84,7 +90,7 @@ button:disabled{opacity:.5}
     <label for="b_type">Sheet (mm + rang) *</label><input id="b_type" list="dl_sheet" placeholder="Jaise: 5mm Clear ya 6mm Clear">
     <div class="hint">Block ki sheet yahin likh di to alag se machine room mein entry na karein.</div>
     <label for="b_file">File / block ka naam</label><input id="b_file">
-    <label for="b_unit">Naap kis mein</label><select id="b_unit"><option value="mm">mm</option><option value="in">Inch</option></select>
+    <label for="b_unit">Naap kis mein</label><select id="b_unit"><option value="mm">mm</option><option value="in">Inch</option><option value="ft">Foot</option></select>
     <div class="row"><div><label for="b_w">Chaurai</label><input id="b_w" type="number" inputmode="decimal" step="any" min="0"></div><div><label for="b_h">Lambai</label><input id="b_h" type="number" inputmode="decimal" step="any" min="0"></div></div>
     <label for="b_size">Poori sheet ka size</label><select id="b_size"><option value="914x1219">3 x 4 ft</option><option value="1219x2438">4 x 8 ft</option><option value="1219x1829">4 x 6 ft</option><option value="610x914">2 x 3 ft</option><option value="610x1219">2 x 4 ft</option></select>
     <label for="b_cnt">Kitne block</label><input id="b_cnt" type="number" inputmode="decimal" step="any" min="0" value="1">
@@ -107,16 +113,18 @@ let ME=null,PIN='',PHOTO='';
 const UNIT={mm:1,in:25.4,ft:304.8};
 const TABN={sheet:'Machine room',cod:'COD parcel',khata:'Khata entry',block:'Block'};
 function run(fn,data){return new Promise((res,rej)=>{
-  if(!API)return rej('System abhi chalu nahi hua. Malik se kahein.');
+  if(!API)return rej('System abhi chalu nahi hua. Mustafa bhai se kahein.');
   const x=new XMLHttpRequest();x.open('POST',API,true);x.setRequestHeader('Content-Type','text/plain;charset=utf-8');x.timeout=30000;
   x.onload=()=>{let j;try{j=JSON.parse(x.responseText)}catch(e){return rej('Jawab nahi mila. Dobara koshish karein.')}j.ok?res(j.r):rej(j.err||'Ghalti')};
   x.onerror=x.ontimeout=()=>rej('Internet nahi mil raha. Dobara koshish karein.');
   x.send(JSON.stringify(Object.assign({fn,name:ME?ME.name:$('lname').value,pin:PIN||$('lpin').value},data||{})))})}
-$('lname').value=ls('kaam_name')||'';
+const QN=new URLSearchParams(location.search).get('n');
+$('lname').value=QN||ls('kaam_name')||'';
+if(ls('kaam_pin')&&ls('kaam_name')&&(!QN||QN.toLowerCase()===ls('kaam_name').toLowerCase())){$('lpin').value=ls('kaam_pin');setTimeout(()=>$('lgo').click(),50)}
 $('lgo').onclick=async()=>{const b=$('lgo');b.disabled=true;msg('lmsg','');
-  try{const r=await run('login');ME=r;PIN=$('lpin').value;ls('kaam_name',r.name);start(r)}catch(e){msg('lmsg',e)}b.disabled=false};
+  try{const r=await run('login');ME=r;PIN=$('lpin').value;ls('kaam_name',r.name);ls('kaam_pin',PIN);start(r)}catch(e){msg('lmsg',e)}b.disabled=false};
 $('lpin').onkeydown=e=>{if(e.key==='Enter')$('lgo').click()};
-$('out').onclick=()=>{ME=null;PIN='';$('lpin').value='';$('app').classList.add('hide');$('login').classList.remove('hide');$('who').textContent='Apna naam aur PIN likhein'};
+$('out').onclick=()=>{ME=null;PIN='';ls('kaam_pin',null);$('lpin').value='';$('app').classList.add('hide');$('login').classList.remove('hide');$('who').textContent='Apna naam aur PIN likhein'};
 function fill(id,arr){$(id).innerHTML=(arr||[]).map(v=>'<option value="'+esc(v)+'">').join('')}
 function start(r){
   $('login').classList.add('hide');$('app').classList.remove('hide');$('who').textContent=r.name;
@@ -141,14 +149,15 @@ async function save(btn,msgId,type,data,clear,extra){const b=$(btn);b.disabled=t
   try{await run('add',Object.assign({type,data},extra||{}));msg(msgId,'Save ho gaya ✓',true);clear.forEach(i=>$(i).value='');loadMine()}catch(e){msg(msgId,e)}b.disabled=false}
 $('s_go').onclick=()=>save('s_go','s_msg','sheet',{file:$('s_file').value,sheetType:$('s_type').value,mode:mode(),unit:$('s_unit').value,w:$('s_w').value,h:$('s_h').value,count:mode()==='full'?$('s_full').value:$('s_cnt').value,sheetSize:$('s_size').value,note:$('s_note').value},['s_file','s_w','s_h','s_full','s_note','s_pic'],{photo:PHOTO}).then(()=>{PHOTO='';$('prev').classList.add('hide');$('s_cnt').value=1;calc()});
 $('c_go').onclick=()=>save('c_go','c_msg','cod',{courier:$('c_cour').value,customer:$('c_cust').value,phone:$('c_ph').value,city:$('c_city').value,tracking:$('c_trk').value,cod:$('c_cod').value,charge:$('c_chg').value,note:$('c_note').value},['c_cust','c_ph','c_city','c_trk','c_cod','c_chg','c_note']);
-$('k_go').onclick=()=>save('k_go','k_msg','khata',{customer:$('k_cust').value,kind:document.querySelector('[name=k_kind]:checked').value,amount:$('k_amt').value,note:$('k_note').value},['k_cust','k_amt','k_note']);
+$('k_go').onclick=()=>save('k_go','k_msg','khata',{customer:$('k_cust').value,kind:document.querySelector('[name=k_kind]:checked').value,work:$('k_work').value,amount:$('k_amt').value,note:$('k_note').value},['k_cust','k_work','k_amt','k_note']);
+document.querySelectorAll('[name=k_kind]').forEach(r=>r.onchange=()=>{$('k_opt').textContent=r.value==='bill'&&r.checked?'(maloom ho to)':'*'});
 $('b_go').onclick=()=>save('b_go','b_msg','block',{customer:$('b_cust').value,sheetType:$('b_type').value,sheetSize:$('b_size').value,file:$('b_file').value,unit:$('b_unit').value,w:$('b_w').value,h:$('b_h').value,count:$('b_cnt').value,note:$('b_note').value},['b_file','b_w','b_h','b_note']).then(()=>{$('b_cnt').value=1});
 async function loadMine(){try{const r=await run('mine');const got=new Set(r.filter(x=>x.type==='codgot').map(x=>x.data.ref));
   $('mine').innerHTML=r.filter(x=>x.type!=='codgot').map(x=>{const d=x.data;let t='',s='';
     if(x.type==='sheet'){t=d.file+' · '+d.sheetType;s=d.mode==='full'?d.count+' poori sheet':d.w+' x '+d.h+' '+({ft:'ft',in:'inch',mm:'mm'}[d.unit]||'')+(d.count>1?' × '+d.count:'')}
     else if(x.type==='cod'){t=d.customer+' · '+d.courier;s=(d.tracking?'Tracking '+d.tracking+' · ':'')+'COD Rs '+d.cod}
-    else if(x.type==='block'){t=d.customer+' · Block '+(d.sheetType||'')+(d.file?' · '+d.file:'');s=d.w+' x '+d.h+' '+(d.unit==='in'?'inch':'mm')+(d.count>1?' × '+d.count:'')}
-    else if(x.type==='khata'){t=d.customer;s=(d.kind==='received'?'Payment mili':'Kaam / bill')+' · Rs '+d.amount}
+    else if(x.type==='block'){t=d.customer+' · Block '+(d.sheetType||'')+(d.file?' · '+d.file:'');s=d.w+' x '+d.h+' '+({in:'inch',ft:'ft'}[d.unit]||'mm')+(d.count>1?' × '+d.count:'')}
+    else if(x.type==='khata'){t=d.customer;s=({bill:'Kaam hua',pending:'Payment baqi',received:'Payment mili'}[d.kind]||'Kaam hua')+(d.work?' · '+d.work:'')+(+d.amount>0?' · Rs '+d.amount:'')}
     return '<div class="item"><b>'+esc(t)+'</b><small>'+esc(x.time)+' · '+esc(s)+'</small>'+(x.type==='cod'&&d.cod>0?(got.has(x.id)?'<div class="hint">COD mil gaya ✓</div>':'<button class="sm" data-cod="'+esc(x.id)+'">COD mil gaya</button>'):'')+'</div>'}).join('')||'<div class="hint">Abhi koi entry nahi.</div>'}catch(e){$('mine').innerHTML='<div class="hint">'+esc(e)+'</div>'}}
 $('mine').onclick=async e=>{const b=e.target.closest('[data-cod]');if(!b)return;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Pakka mil gaya?';return}b.disabled=true;try{await run('codGot',{ref:b.dataset.cod});loadMine()}catch(err){b.disabled=false;b.textContent=String(err)}};
 }
