@@ -140,6 +140,7 @@ tr:last-child td{border-bottom:0}
 @media (prefers-reduced-motion:no-preference){.modal{animation:up .18s ease-out}@keyframes up{from{transform:translateY(16px);opacity:.6}to{transform:none;opacity:1}}}
 
 /* ===== ideastore.pk look: black + yellow (v15) ===== */
+#gsnet{position:fixed;left:12px;bottom:78px;z-index:60;padding:6px 12px;border-radius:20px;font:700 13px Assistant,system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.2)}#gsnet.off{background:#111;color:#feaa00}#gsnet.wait{background:#feaa00;color:#121212}#gsnet.ok{background:#dcf1e2;color:#0e5a24}@media(min-width:900px){#gsnet{bottom:14px;left:auto;right:14px}}
 .gslog{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#111;padding:20px;font-family:Assistant,system-ui,sans-serif}.gsbox{background:#fff;border-radius:14px;padding:26px;width:100%;max-width:360px;text-align:center;border-top:4px solid #feaa00}.gsbox img{height:40px}.gsbox h1{font-size:24px;margin:12px 0 4px}.gsbox p{color:#5e5e5e;margin:0 0 12px}.gsbox input{width:100%;font-size:26px;letter-spacing:.4em;text-align:center;padding:10px;border:1.5px solid #cfcfcf;border-radius:8px}.gsbox input:focus{outline:2px solid #feaa00}.gsbox button{width:100%;margin-top:14px;padding:13px;font:700 18px Assistant,sans-serif;border:0;border-radius:8px;background:#feaa00;color:#121212;cursor:pointer}#gsmsg{margin-top:10px;color:#b8402b;font-weight:600;min-height:1.4em}
 :root{--blk:#111111;--blk2:#1d1d1d;--yel:#feaa00;--yel2:#ffc233}
 body{border-top:0;background:var(--bg)}
@@ -334,7 +335,7 @@ function vHome(){
     S.sheets.filter(s=>!s.link).map(s=>({d:s.date,c:s.createdAt,t:(s.dir==='in'?'Sheet aayi: ':'Sheet gayi: ')+(s.type||''),s:fq(num(s.qty))+' sheet',a:'',go:['sheets']})),
     S.expenses.map(e=>({d:e.date,c:e.createdAt,t:'Kharcha: '+(e.cat||''),s:e.note||'',a:fmt(num(e.amount)),go:['expenses']}))
   ).sort((a,b)=>(b.d||'').localeCompare(a.d||'')||(b.c||0)-(a.c||0)).slice(0,8);
-  return header('Assalam o Alaikum','Aaj '+dLabel(today())+' · '+esc(settings().name||'Laser cutting & engraving'))+banner()+
+  return header('Assalam o Alaikum','Aaj '+dLabel(today())+' · '+esc(settings().name||'Laser cutting & engraving'))+banner()+gsConflictBox()+
   '<div class="grid tiles">'+
    '<button class="tile lena" data-go="parties"><span class="lbl">LENA HAI · Receivable</span><span class="val">'+fmt(t.lena)+'</span><span class="hint">'+(t.walk>0?'Walk-in baqi '+fmt(t.walk)+' shamil':'Partiyon se lena')+'</span></button>'+
    '<button class="tile dena" data-go="parties"><span class="lbl">DENA HAI · Payable</span><span class="val">'+fmt(t.dena)+'</span><span class="hint">Suppliers ko dena</span></button>'+
@@ -1155,53 +1156,118 @@ document.addEventListener('change',ev=>{const t=ev.target;
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&modalState)closeModal()});
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VALID.has(h)&&h!==view)go(h)});
 
-/* ---------- own-link mode (no Claude): data in Mustafa's Google Sheet through the Apps Script backend ---------- */
+/* ---------- own-link mode (no Claude): data in Mustafa's Google Sheet, works offline too ----------
+ * The books are kept on the device in one encrypted box (AES-GCM, key from the PIN with PBKDF2), so someone
+ * holding the phone sees nothing without the PIN. Entries made offline wait in an outbox inside the box and are
+ * sent when internet returns; a send carries the version the entry was made on, so a newer change from another
+ * device is never overwritten silently (it shows up under "Takraav" to choose). */
 const GS_API='https://script.google.com/macros/s/AKfycbx_02bGAcCKoPN2uCWj70qtNYsN-tgzP_GlvKhoRXBdfWS2qmHxdbprXeq-HnJLj5J1/exec';
-const GS_TOK='hisabTok';
-const GS={tok:'',rev:0,data:{},subs:{},q:[],qT:null,qWait:[],busy:false};
+const GS_VAULT='hisabVault1',GS_SK='hisabKey1';
+const GS={tok:'',rev:0,data:{},drev:{},out:[],conf:[],subs:{},key:null,salt:null,pin:'',busy:false,online:navigator.onLine,lastOk:0,saveT:null,err:''};
+const b64=u=>{let s='';new Uint8Array(u).forEach(x=>s+=String.fromCharCode(x));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function gsDerive(pin,salt){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['encrypt','decrypt'])}
+async function gsSaveNow(){if(!GS.key)return;clearTimeout(GS.saveT);
+  const body=JSON.stringify({tok:GS.tok,rev:GS.rev,data:GS.data,drev:GS.drev,out:GS.out,conf:GS.conf});
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},GS.key,new TextEncoder().encode(body));
+  try{localStorage.setItem(GS_VAULT,JSON.stringify({v:1,salt:b64(GS.salt),iv:b64(iv),ct:b64(ct)}))}catch(e){toast('Phone mein jagah kam hai, offline copy save nahi hui')}}
+function gsSave(){clearTimeout(GS.saveT);GS.saveT=setTimeout(gsSaveNow,400)}
+async function gsOpen(key){const raw=localStorage.getItem(GS_VAULT);if(!raw)return null;const v=JSON.parse(raw);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(v.iv)},key,unb64(v.ct));return JSON.parse(new TextDecoder().decode(pt))}
 async function gsCall(fn,extra){
   const r=await fetch(GS_API,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain'},body:JSON.stringify(Object.assign({fn,tok:GS.tok},extra||{}))});
-  const j=await r.json();if(!j.ok){const e=new Error(j.err||'Masla');if(j.err==='LOGIN')e.code='login';throw e}return j.r}
+  const j=await r.json();if(!j.ok){const e=new Error(j.err||'Masla');if(j.err==='LOGIN')e.code='login';else e.code='server';throw e}return j.r}
 function gsFire(c){const m=GS.data[c]||{};const docs=Object.keys(m).map(id=>({id,data:()=>m[id]}));(GS.subs[c]||[]).forEach(cb=>{try{cb({docs})}catch(e){}})}
-function gsApply(list){const touched=new Set();for(const [c,id,js] of list){if(!GS.data[c])GS.data[c]={};if(js==null)delete GS.data[c][id];else{try{GS.data[c][id]=JSON.parse(js)}catch(e){}}touched.add(c)}touched.forEach(gsFire)}
-function gsFlushSoon(){clearTimeout(GS.qT);GS.qT=setTimeout(gsFlush,250)}
-async function gsFlush(){
-  if(GS.busy){gsFlushSoon();return}if(!GS.q.length)return;
-  GS.busy=true;const ops=GS.q.splice(0,400),waits=GS.qWait.splice(0,ops.length);
-  try{const r=await gsCall('hPut',{ops});GS.rev=Math.max(GS.rev,r.rev);waits.forEach(w=>w.ok())}
-  catch(e){waits.forEach(w=>w.no(e));if(e.code==='login')gsLoginScreen();else gsPull(true)}
-  GS.busy=false;if(GS.q.length)gsFlushSoon()}
+const gsK=(c,id)=>c+'\u0001'+id;
+function gsPending(){const s=new Set();GS.out.forEach(o=>s.add(gsK(o[0],o[1])));return s}
+function gsApply(list){const pend=gsPending(),touched=new Set();
+  for(const d of list){const [c,id,js,rv]=d;if(pend.has(gsK(c,id)))continue; // our unsent change stays; the send will check it
+    if(!GS.data[c])GS.data[c]={};if(js==null)delete GS.data[c][id];else{try{GS.data[c][id]=JSON.parse(js)}catch(e){continue}}
+    if(rv!=null)GS.drev[gsK(c,id)]=rv;touched.add(c)}
+  touched.forEach(gsFire);return touched.size}
 function gsWrite(c,id,obj){
   if(!GS.data[c])GS.data[c]={};if(obj==null)delete GS.data[c][id];else GS.data[c][id]=JSON.parse(JSON.stringify(obj));gsFire(c);
-  return new Promise((ok,no)=>{GS.q.push([c,id,obj==null?null:JSON.stringify(obj)]);GS.qWait.push({ok,no});gsFlushSoon()})}
+  const js=obj==null?null:JSON.stringify(obj),k=gsK(c,id);
+  const i=GS.out.findIndex(o=>gsK(o[0],o[1])===k&&!o[3]);   // not yet in flight: just replace it
+  if(i>=0)GS.out[i][2]=js;else GS.out.push([c,id,js,0]);
+  gsSaveNow();gsStatus();gsSyncSoon(300);return Promise.resolve()}
+let gsST=null;function gsSyncSoon(ms){clearTimeout(gsST);gsST=setTimeout(gsSync,ms||0)}
+async function gsSync(){
+  if(GS.busy||!GS.key)return;GS.busy=true;
+  try{
+    while(GS.out.length){
+      const batch=GS.out.slice(0,200);batch.forEach(o=>o[3]=1);
+      const ops=batch.map(o=>[o[0],o[1],o[2],GS.drev[gsK(o[0],o[1])]||0]);
+      let r;try{r=await gsCall('hPut',{ops})}catch(e){batch.forEach(o=>o[3]=0);throw e}
+      const bad={};(r.conflicts||[]).forEach(x=>bad[gsK(x[0],x[1])]=x);
+      for(const o of batch){const k=gsK(o[0],o[1]),x=bad[k];
+        if(!x){GS.drev[k]=r.rev;continue}
+        if((x[2]==null&&o[2]==null)||(x[2]!=null&&o[2]!=null&&x[2]===o[2])){GS.drev[k]=x[3];continue} // it had reached the sheet already
+        GS.conf.push({c:o[0],id:o[1],mine:o[2],theirs:x[2],at:Date.now()});
+        GS.drev[k]=x[3];if(!GS.data[o[0]])GS.data[o[0]]={};if(x[2]==null)delete GS.data[o[0]][o[1]];else GS.data[o[0]][o[1]]=JSON.parse(x[2]);gsFire(o[0])}
+      // drop what was sent (a change made while it was in flight is a separate item and stays)
+      GS.out=GS.out.filter(o=>!batch.includes(o));
+      GS.rev=Math.max(GS.rev,r.rev);await gsSaveNow();if(GS.conf.length)render()}
+    const r=await gsCall('hSince',{rev:GS.rev});if(r.docs.length)gsApply(r.docs);GS.rev=r.rev;
+    GS.online=true;GS.lastOk=Date.now();GS.err='';await gsSaveNow()}
+  catch(e){if(e.code==='login'){await gsRelogin()}else if(e.code==='server'){GS.err=e.message;GS.online=true}else GS.online=false}
+  GS.busy=false;gsStatus()}
+async function gsRelogin(){if(!GS.pin){GS.err='Dobara PIN chahiye';return}
+  try{const r=await gsCall('hLogin',{pin:GS.pin});GS.tok=r.tok;await gsSaveNow();gsSyncSoon(200)}catch(e){GS.err=e.code==='server'?e.message:'';GS.online=e.code==='server'}}
+function gsStatus(){let el=document.getElementById('gsnet');if(!el){el=document.createElement('div');el.id='gsnet';document.body.appendChild(el)}
+  const n=GS.out.length,off=!GS.online;
+  el.className=off?'off':n?'wait':'ok';
+  el.textContent=off?('Offline'+(n?' · '+n+' entry baqi':'')+' · net aate hi chali jayengi'):n?('Bhej raha hai · '+n+' entry baqi'):GS.err?('Masla: '+GS.err):'Save ho gaya ✓';
+  el.hidden=!off&&!n&&!GS.err}
 const gsDb={collection:c=>({
   doc:id=>({set:obj=>gsWrite(c,id,obj),delete:()=>gsWrite(c,id,null)}),
   onSnapshot:(cb,err)=>{(GS.subs[c]=GS.subs[c]||[]).push(cb);setTimeout(()=>gsFire(c),0);return ()=>{}}})};
-async function gsPull(full){
-  if(GS.busy||GS.q.length)return;
-  try{if(full){const r=await gsCall('hAll');GS.data={};COLS.forEach(c=>GS.data[c]={});gsApply(r.docs);COLS.forEach(gsFire);GS.rev=r.rev}
-    else{const r=await gsCall('hSince',{rev:GS.rev});if(r.docs.length&&!GS.q.length)gsApply(r.docs);GS.rev=r.rev}}
-  catch(e){if(e.code==='login')gsLoginScreen()}}
 const gsMcp={callTool:async(srv,tool,args)=>{
   if(tool==='download_file_content')return {content:[{text:await gsCall('hEntries')}]};
   if(tool==='create_file')return gsCall('hPush',{title:args.title,text:args.textContent});
   throw new Error('Yeh kaam yahan nahi hota')}};
 const gsDl={save:async({filename,data})=>{const u=URL.createObjectURL(data);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}};
-function gsLoginScreen(msg){
-  try{localStorage.removeItem(GS_TOK)}catch(e){}GS.tok='';
-  document.body.innerHTML='<div class="gslog"><div class="gsbox"><img src="'+LOGO+'" alt="ideastore.pk"><h1>Laser Hisab Kitab</h1><p>Apna PIN likhein</p><input id="gspin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12"><button id="gsgo">Kholein</button><div id="gsmsg">'+esc(msg||'')+'</div></div></div>';
+/* conflicts: shown on the Dashboard; the person picks which copy stays */
+function gsConfDesc(x){let o={};try{o=JSON.parse(x.mine||x.theirs||'{}')}catch(e){}
+  const nm={parties:'Party',ledger:'Lena/Dena entry',jobs:'Kaam',sheets:'Sheet',expenses:'Kharcha',payroll:'Salary',materials:'Maal',fixed:'Mahana bill',post:'COD',loans:'Sheet khata',scrap:'Scrap',vorders:'Vendor order',employees:'Staff',settings:'Settings'}[x.c]||x.c;
+  return nm+': '+esc(o.name||o.title||o.item||o.note||o.customer||x.id)+(o.amount?' · '+fmt(num(o.amount)):'')}
+function gsConflictBox(){if(mode0!=='gs')return '';const lk='<div style="text-align:right;margin:-6px 0 10px"><button class="btn" data-gslock="1">🔒 App band karein (PIN se khulegi)</button></div>';if(!GS.conf.length)return lk;return lk+
+  '<div class="banner"><b>Takraav: '+GS.conf.length+' entry doosre device par bhi badli thi.</b> Neeche wali tabdeeli is device par offline ki gayi thi. Abhi doosre device wali rakhi hai. Batayein kaun si rakhni hai:'+
+  GS.conf.map((x,i)=>'<div style="margin-top:8px">'+gsConfDesc(x)+(x.mine==null?' (aap ne delete ki thi)':'')+' <button class="btn" data-gsconf="mine" data-i="'+i+'">Meri wali rakho</button> <button class="btn" data-gsconf="drop" data-i="'+i+'">Doosri wali theek hai</button></div>').join('')+'</div>'}
+document.addEventListener('click',ev=>{if(ev.target.closest('[data-gslock]')){gsLockNow();return}const b=ev.target.closest('[data-gsconf]');if(!b)return;const i=+b.dataset.i,x=GS.conf[i];if(!x)return;
+  GS.conf.splice(i,1);if(b.dataset.gsconf==='mine')gsWrite(x.c,x.id,x.mine==null?null:JSON.parse(x.mine));else gsSaveNow();render()});
+function gsLock(msg,first){
+  document.body.innerHTML='<div class="gslog"><div class="gsbox"><img src="'+LOGO+'" alt="ideastore.pk"><h1>Laser Hisab Kitab</h1><p>'+(first?'Pehli dafa internet par PIN likhein':'Apna PIN likhein')+'</p><input id="gspin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12"><button id="gsgo">Kholein</button><div id="gsmsg">'+esc(msg||'')+'</div></div></div>';
+  let tries=0;
   const go=async()=>{const pin=$('#gspin').value.trim();if(!pin)return;$('#gsgo').disabled=true;$('#gsmsg').textContent='Khul raha hai…';
-    try{const r=await gsCall('hLogin',{pin});try{localStorage.setItem(GS_TOK,r.tok)}catch(e){}location.reload()}catch(e){$('#gsmsg').textContent=e.message;$('#gsgo').disabled=false}};
+    try{
+      if(localStorage.getItem(GS_VAULT)){const v=JSON.parse(localStorage.getItem(GS_VAULT));const key=await gsDerive(pin,unb64(v.salt));
+        try{await gsOpen(key)}catch(e){tries++;await new Promise(r=>setTimeout(r,800*tries));throw new Error('PIN ghalat hai')}
+        sessionStorage.setItem(GS_SK,b64(await crypto.subtle.exportKey('raw',key)));sessionStorage.setItem(GS_SK+'p',pin);location.reload();return}
+      const r=await gsCall('hLogin',{pin});const salt=crypto.getRandomValues(new Uint8Array(16));const key=await gsDerive(pin,salt);
+      GS.tok=r.tok;GS.salt=salt;GS.key=key;const a=await gsCall('hAll');GS.data={};COLS.forEach(c=>GS.data[c]={});GS.out=[];gsApply(a.docs);GS.rev=a.rev;
+      await gsSaveNow();sessionStorage.setItem(GS_SK,b64(await crypto.subtle.exportKey('raw',key)));sessionStorage.setItem(GS_SK+'p',pin);location.reload()}
+    catch(e){$('#gsmsg').textContent=e.code==='login'?'PIN ghalat hai':(e instanceof TypeError?'Pehli dafa internet chahiye':e.message);$('#gsgo').disabled=false}};
   $('#gsgo').onclick=go;$('#gspin').addEventListener('keydown',e=>{if(e.key==='Enter')go()});$('#gspin').focus()}
 async function gsBoot(){
-  try{GS.tok=localStorage.getItem(GS_TOK)||''}catch(e){}
-  if(!GS.tok){gsLoginScreen();return null}
-  try{const r=await gsCall('hAll');COLS.forEach(c=>GS.data[c]={});gsApply(r.docs);GS.rev=r.rev}
-  catch(e){if(e.code==='login'){gsLoginScreen('Dobara PIN likhein');return null}toast('Internet nahi mil raha. Thori der baad page dobara kholein.');return null}
-  setInterval(()=>{if(!document.hidden)gsPull(false)},20000);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)gsPull(false)});
-  window.addEventListener('beforeunload',e=>{if(GS.q.length||GS.busy){e.preventDefault();e.returnValue=''}});
+  if('serviceWorker' in navigator)try{navigator.serviceWorker.register('hisab-sw.js',{scope:'./hisab'})}catch(e){}
+  try{localStorage.removeItem('hisabTok')}catch(e){}
+  const raw=localStorage.getItem(GS_VAULT),sk=sessionStorage.getItem(GS_SK);
+  if(!raw){gsLock('',true);return null}
+  if(!sk){gsLock('');return null}
+  try{GS.key=await crypto.subtle.importKey('raw',unb64(sk),{name:'AES-GCM'},true,['encrypt','decrypt']);GS.salt=unb64(JSON.parse(raw).salt);
+    const o=await gsOpen(GS.key);Object.assign(GS,{tok:o.tok||'',rev:o.rev||0,data:o.data||{},drev:o.drev||{},out:(o.out||[]).map(x=>[x[0],x[1],x[2],0]),conf:o.conf||[]});GS.pin=sessionStorage.getItem(GS_SK+'p')||''}
+  catch(e){sessionStorage.removeItem(GS_SK);gsLock('');return null}
+  COLS.forEach(c=>{if(!GS.data[c])GS.data[c]={}});
+  setInterval(()=>{if(!document.hidden)gsSync()},20000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)gsSync()});
+  window.addEventListener('online',()=>gsSyncSoon(500));window.addEventListener('offline',()=>{GS.online=false;gsStatus()});
+  window.addEventListener('beforeunload',e=>{if(GS.out.length&&GS.online){e.preventDefault();e.returnValue=''}});
+  setTimeout(()=>{gsStatus();gsSync()},300);
   dl=gsDl;mcpNS=gsMcp;return gsDb}
+function gsLockNow(){sessionStorage.removeItem(GS_SK);sessionStorage.removeItem(GS_SK+'p');location.reload()}
 
 /* ---------- boot ---------- */
 (function(){const h=location.hash.slice(1);if(VALID.has(h))view=h})();
