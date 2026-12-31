@@ -317,7 +317,7 @@ function renderNav(){
 
 /* ---------- views ---------- */
 function header(t,sub){return '<div class="top"><div><h1>'+t+'</h1>'+(sub?'<div class="sub">'+sub+'</div>':'')+'</div></div>'}
-function banner(){return mode==='local'?'<div class="banner">Online save abhi nahi mil raha, is liye data sirf is device ke browser mein save ho raha hai. Har hafte Backup zaroor lein.</div>':''}
+function banner(){if(mode0==='claude'&&mode==='db')return '<div class="banner"><b>Yeh purani copy hai (backup).</b> Ab naya hisab is link par karein: <a href="https://mustafakamalmalik9-jpg.github.io/Hazri-/hisab.html" target="_blank" rel="noopener">Hisab Kitab (PIN wala)</a>. Yahan ki nayi entries wahan nahi jati.</div>';return mode==='local'?'<div class="banner">Online save abhi nahi mil raha, is liye data sirf is device ke browser mein save ho raha hai. Har hafte Backup zaroor lein.</div>':''}
 
 function vHome(){
   const t=totals(), m=thisMonth();
