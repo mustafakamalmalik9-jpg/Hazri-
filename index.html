@@ -4,20 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hazri</title>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&family=Noto+Nastaliq+Urdu:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;700&family=Noto+Naskh+Arabic:wght@400;700&family=Noto+Nastaliq+Urdu:wght@700&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#111;--red:#d7262e;--green:#1a8a3a;--mute:#666;--line:#ddd;--bg:#f3f2ef}
+:root{--ink:#121212;--accent:#feaa00;--red:#d7262e;--green:#1a8a3a;--mute:#666;--line:#ddd;--bg:#efefef}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Noto Naskh Arabic",system-ui,sans-serif}
-.top{background:#111;color:#fff;padding:14px 18px;border-bottom:4px solid var(--red)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Assistant,"Noto Naskh Arabic",system-ui,sans-serif}
+.top{background:#fff;color:var(--ink);padding:10px 18px;border-bottom:4px solid var(--accent);display:flex;align-items:center;justify-content:space-between;gap:10px}
 .top h1{margin:0;font:700 24px/1.9 "Noto Nastaliq Urdu",serif}
+.top img{height:32px;width:auto;display:block}
 .wrap{max-width:560px;margin:0 auto;padding:16px}
 .card{background:#fff;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px #0001}
 label{display:block;font-weight:700;margin:10px 0 4px}
-select,input{width:100%;font:inherit;font-size:18px;padding:10px 12px;border:1.5px solid #999;background:#fff;color:var(--ink);min-height:48px}
+select,input{width:100%;font:inherit;font-size:18px;padding:10px 12px;border:1.5px solid #999;border-radius:0;background:#fff;color:var(--ink);min-height:48px}
 input[type=password],input.pin{letter-spacing:.4em;text-align:center;direction:ltr}
 button,.btn{display:block;width:100%;border:0;font:inherit;font-weight:700;font-size:20px;padding:14px;margin-top:12px;cursor:pointer;color:#fff;text-align:center;text-decoration:none;min-height:56px}
-.in{background:var(--green)}.out{background:var(--red)}.dark{background:#111}.wa{background:#25d366;color:#08331a}
+.in{background:var(--green)}.out{background:var(--red)}.dark{background:var(--ink)}.acc{background:var(--accent);color:var(--ink)}.wa{background:#25d366;color:#08331a}
 .small{font-size:16px;min-height:44px;padding:8px}
 button:disabled{opacity:.5}
 .msg{padding:12px;margin-top:12px;font-weight:700}
@@ -31,13 +32,18 @@ th{background:#f6f6f6}
 td.n,th.n{direction:ltr;text-align:left;white-space:nowrap}
 .tabs{display:flex;gap:6px;flex-wrap:wrap}
 .tabs button{flex:1;margin:0;font-size:16px;min-height:44px;background:#ddd;color:#111}
-.tabs button.on{background:#111;color:#fff}
-.row{display:flex;gap:8px}.row>*{flex:1}
+.tabs button.on{background:var(--accent);color:var(--ink)}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+input[type=date],input[type=time]{min-width:0;font-size:16px;padding:10px 6px}
 .chk{display:flex;align-items:center;gap:8px;font-weight:400;margin:6px 0}.chk input{width:22px;min-height:22px}
 #qr{display:flex;justify-content:center;padding:10px;background:#fff}
 .slip h2{margin:0 0 4px;font-size:20px}
 .sum td{font-weight:700}.tot td{font-size:18px;border-top:2px solid #111}
-.st-absent{color:var(--red)}.st-friwork{color:var(--green)}.st-noout{color:#b36b00}
+.st-absent{color:var(--red)}.st-leave{color:#b36b00}
+.req{border:1px solid var(--line);padding:10px;margin-top:10px}
+.req .acts{display:flex;gap:8px}.req .acts button{margin-top:8px;font-size:16px;min-height:44px;padding:6px}
+.tag{display:inline-block;padding:0 8px;font-size:14px;font-weight:700;background:#eee}
+.tag.Approved{background:#e6f5ea;color:#0e5a24}.tag.Rejected{background:#fde8e8;color:#8a1016}.tag.Pending{background:#fff4d6;color:#7a5200}.st-friwork{color:var(--green)}.st-noout{color:#b36b00}
 .ltr{direction:ltr;text-align:left}
 @media print{.noprint,.top{display:none!important}body{background:#fff}.card{box-shadow:none;padding:0}.wrap{max-width:none}}
 
@@ -45,7 +51,7 @@ html,body{max-width:100%;overflow-x:hidden}
 </style>
 </head>
 <body>
-<div class="top noprint"><h1 id="title">حاضری</h1></div>
+<div class="top noprint"><h1 id="title">حاضری</h1><img src="https://mustafakamalmalik9-jpg.github.io/Hazri-/logo.jpg" alt="ideastore.pk" onerror="this.remove()"></div>
 <div class="wrap">
 
 <!-- WORKER -->
@@ -67,14 +73,29 @@ html,body{max-width:100%;overflow-x:hidden}
       <button type="button" class="in small hide" id="snap">📸 تصویر لیں</button>
       <img id="prev" class="hide" alt="" style="display:block;margin:8px auto 0;max-width:160px;border:2px solid #111">
     </div>
+    <div id="qinfo"></div>
     <button class="in" id="bIn">Check In (آمد)</button>
     <button class="out" id="bOut">Check Out (روانگی)</button>
     <div id="wmsg"></div>
   </div>
+  <div class="card" id="leaveCard">
+    <button class="dark small" id="lvToggle" style="margin-top:0">📝 چھٹی کی درخواست</button>
+    <div id="lvForm" class="hide">
+      <p style="color:#666;font-size:15px;margin:8px 0 0">اوپر اپنا نام چنیں اور PIN لکھیں، پھر تاریخ اور وجہ لکھ کر بھیجیں۔</p>
+      <div class="row">
+        <div><label for="lvFrom">کب سے</label><input type="date" id="lvFrom"></div>
+        <div><label for="lvTo">کب تک</label><input type="date" id="lvTo"></div>
+      </div>
+      <label for="lvWhy">وجہ</label><input id="lvWhy" maxlength="200" autocomplete="off">
+      <button class="acc small" id="lvSend">درخواست بھیجیں</button>
+      <button class="small" id="lvMine" style="background:#ddd;color:#111">میری درخواستیں دیکھیں</button>
+      <div id="lvMsg"></div><div id="lvList"></div>
+    </div>
+  </div>
   <div class="card hide" id="done">
     <div class="msg ok" id="doneText"></div>
     <a class="btn wa" id="waBtn" href="#" target="_blank">واٹس ایپ پر میسج بھیجیں</a>
-    <p style="color:#666;font-size:15px">حاضری محفوظ ہو گئی ہے۔ اب اوپر والا بٹن دبا کر میسج مالک کو ضرور بھیجیں۔</p>
+    <p style="color:#666;font-size:15px" id="doneHint">حاضری محفوظ ہو گئی ہے۔ اب اوپر والا بٹن دبا کر میسج مالک کو ضرور بھیجیں۔</p>
     <button class="dark small" id="again">واپس</button>
   </div>
 </div>
@@ -84,12 +105,13 @@ html,body{max-width:100%;overflow-x:hidden}
   <div class="card" id="login">
     <label for="apin">ایڈمن PIN</label>
     <input id="apin" class="pin" type="password" inputmode="numeric" maxlength="6">
-    <button class="dark" id="bLogin">کھولیں</button>
+    <button class="acc" id="bLogin">کھولیں</button>
     <div id="amsg"></div>
   </div>
   <div id="panel" class="hide">
     <div class="tabs noprint">
       <button data-t="tToday" class="on">آج</button>
+      <button data-t="tReq">منظوری <span id="reqN"></span></button>
       <button data-t="tSlip">وظیفہ سلپ</button>
       <button data-t="tSet">سیٹنگ / QR</button>
     </div>
@@ -106,6 +128,17 @@ html,body{max-width:100%;overflow-x:hidden}
       <button class="dark small" id="bAddOut">Check Out لگائیں</button>
       <div id="omsg"></div>
     </div>
+    <div class="card tab hide" id="tReq" style="margin-top:10px">
+      <div class="row"><h3 style="margin:0">منظوری کے لیے</h3><button class="dark small" id="bReq" style="margin:0;max-width:120px">تازہ کریں</button></div>
+      <div id="reqMsg"></div>
+      <div id="reqList"></div>
+      <h3 style="margin-bottom:0">اوور ٹائم کی منظوری</h3>
+      <p id="otState" style="color:#666;font-size:15px;margin:4px 0"></p>
+      <button class="dark small" id="bOt"></button>
+      <div id="otMsg"></div>
+      <h3 style="margin-bottom:0">پچھلے فیصلے</h3>
+      <div id="reqDone"></div>
+    </div>
     <div class="card tab hide" id="tSlip" style="margin-top:10px">
       <div class="noprint">
         <label for="sName">نام</label><select id="sName"></select>
@@ -113,7 +146,7 @@ html,body{max-width:100%;overflow-x:hidden}
           <div><label for="sFrom">سے</label><input type="date" id="sFrom"></div>
           <div><label for="sTo">تک</label><input type="date" id="sTo"></div>
         </div>
-        <button class="dark" id="bSlip">حساب بنائیں</button>
+        <button class="acc" id="bSlip">حساب بنائیں</button>
         <div id="smsg"></div>
       </div>
       <div id="slipOpts" class="hide noprint" style="margin-top:12px;border-top:1px solid #ddd;padding-top:8px">
@@ -165,6 +198,7 @@ function gps(){return new Promise(function(res,rej){
     rej(e.code===1?'لوکیشن کی اجازت نہیں دی گئی۔ براؤزر میں اس پیج کو لوکیشن کی اجازت دیں اور دوبارہ کوشش کریں۔':'لوکیشن نہیں ملی۔ GPS آن کریں اور دوبارہ کوشش کریں۔')},
     {enableHighAccuracy:true,timeout:25000,maximumAge:0})})}
 
+if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}}
 if(MODE==='admin'){$('title').textContent='ایڈمن: حاضری اور وظیفہ';show($('admin'),true);admin()}else{show($('worker'),true);worker()}
 
 function worker(){
@@ -203,24 +237,75 @@ function worker(){
       var w=im.width,h=im.height,k=Math.min(1,240/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
       c.getContext('2d').drawImage(im,0,0,c.width,c.height);PHOTO=c.toDataURL('image/jpeg',0.6);
       $('prev').src=PHOTO;show($('prev'),true);$('camOpen').textContent='📷 دوبارہ تصویر لیں'};im.src=rd.result};rd.readAsDataURL(f)};
-  run('getWorkerConfig').then(function(cfg){NEED_PIC=cfg.selfie;show($('selfieBox'),NEED_PIC);return cfg.names}).then(function(n){
+  function fillNames(n){
     $('name').innerHTML='<option value="">-- نام چنیں --</option>'+n.map(function(x){return '<option>'+esc(x)+'</option>'}).join('');
     var last=ls('hz_name');if(last&&n.indexOf(last)>=0)$('name').value=last;
-  }).catch(function(e){$('name').innerHTML='<option value="">نام لوڈ نہیں ہوئے</option>';$('wmsg').innerHTML='<div class="msg err">'+esc(e)+'<br>انٹرنیٹ چیک کریں، پھر نیچے والا بٹن دبائیں۔</div><button class="dark small" onclick="location.reload()">دوبارہ کوشش کریں</button>'});
+  }
+  run('getWorkerConfig').then(function(cfg){NEED_PIC=cfg.selfie;show($('selfieBox'),NEED_PIC);ls('hz_cfg',JSON.stringify(cfg));fillNames(cfg.names);flush()}).catch(function(e){
+    // No internet: use the names saved on this phone last time, so attendance can still be saved offline.
+    var c=null;try{c=JSON.parse(ls('hz_cfg')||'null')}catch(x){}
+    if(c&&c.names&&c.names.length){NEED_PIC=c.selfie;show($('selfieBox'),NEED_PIC);fillNames(c.names);msg($('wmsg'),'انٹرنیٹ نہیں ہے۔ حاضری پھر بھی لگائیں، فون میں محفوظ ہو جائے گی اور انٹرنیٹ آنے پر خود چلی جائے گی۔');return}
+    $('name').innerHTML='<option value="">نام لوڈ نہیں ہوئے</option>';$('wmsg').innerHTML='<div class="msg err">'+esc(e)+'<br>انٹرنیٹ چیک کریں، پھر نیچے والا بٹن دبائیں۔</div><button class="dark small" onclick="location.reload()">دوبارہ کوشش کریں</button>'});
+  // ---- offline queue: punches saved on the phone when there is no internet, sent later ----
+  function isNet(e){return /انٹرنیٹ/.test(String(e))}
+  function qGet(){try{return JSON.parse(ls('hz_q')||'[]')}catch(e){return []}}
+  function qSet(a){ls('hz_q',JSON.stringify(a));qShow()}
+  function qShow(){var n=qGet().length;$('qinfo').innerHTML=n?'<div class="msg err">📶 '+n+' حاضری انٹرنیٹ نہ ہونے کی وجہ سے اس فون میں محفوظ ہے۔ انٹرنیٹ آتے ہی خود چلی جائے گی۔ یہ پیج بند نہ کریں یا بعد میں دوبارہ کھولیں۔</div>':''}
+  var FLUSHING=false;
+  function flush(){
+    var q=qGet();if(FLUSHING||!q.length)return;FLUSHING=true;
+    run('punch',q[0]).then(function(r){
+      var a=qGet();a.shift();qSet(a);FLUSHING=false;
+      msg($('qmsg')||$('wmsg'),r.ok?('✓ محفوظ شدہ حاضری پہنچ گئی: '+r.name+' '+(r.type==='IN'?'Check In':'Check Out')+' '+r.time+' ('+r.date+')۔ مالک کی منظوری کے بعد گنی جائے گی۔'):('محفوظ شدہ حاضری نہیں لگ سکی: '+r.msg),r.ok);
+      flush();
+    }).catch(function(e){FLUSHING=false;if(!isNet(e)){var a=qGet();a.shift();qSet(a);msg($('wmsg'),'محفوظ شدہ حاضری نہیں لگ سکی: '+e)}});
+  }
+  qShow();window.addEventListener('online',function(){setTimeout(flush,1500)});setInterval(flush,60000);
+  function saveOffline(p){
+    var a=qGet();a.push(p);qSet(a);
+    ls('hz_name',p.name);$('pin').value='';msg($('wmsg'),'');PHOTO='';show($('prev'),false);$('camOpen').textContent='📷 کیمرا کھولیں';
+    var t=new Date(p.offlineAt).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Karachi'});
+    $('doneText').textContent=p.name+' : '+(p.type==='IN'?'Check In':'Check Out')+'  '+t+'  — انٹرنیٹ نہیں ہے، حاضری فون میں محفوظ ہو گئی۔ انٹرنیٹ آتے ہی خود چلی جائے گی اور مالک کی منظوری کے بعد گنی جائے گی۔';
+    show($('waBtn'),false);$('doneHint').textContent='یہ پیج بند نہ کریں، یا انٹرنیٹ آنے پر دوبارہ کھولیں۔';
+    show($('form'),false);show($('done'),true);
+  }
+  // ---- leave request ----
+  $('lvToggle').onclick=function(){var on=$('lvForm').classList.contains('hide');show($('lvForm'),on);if(on&&!$('lvFrom').value){var d=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Karachi'});$('lvFrom').value=$('lvTo').value=d}};
+  $('lvFrom').onchange=function(){if(!$('lvTo').value||$('lvTo').value<$('lvFrom').value)$('lvTo').value=$('lvFrom').value};
+  function who(){var n=$('name').value,p=$('pin').value.trim();if(!n){msg($('lvMsg'),'اوپر اپنا نام چنیں');return null}if(!p){msg($('lvMsg'),'اوپر اپنا PIN لکھیں');return null}return {name:n,pin:p}}
+  $('lvSend').onclick=function(){
+    var w=who();if(!w)return;w.from=$('lvFrom').value;w.to=$('lvTo').value||w.from;w.reason=$('lvWhy').value.trim();
+    var b=$('lvSend');b.disabled=true;msg($('lvMsg'),'بھیج رہے ہیں...',true);
+    run('leaveRequest',w).then(function(t){msg($('lvMsg'),t,true);$('lvWhy').value='';showMine(w)}).catch(function(e){msg($('lvMsg'),e)}).then(function(){b.disabled=false});
+  };
+  function showMine(w){
+    run('myRequests',w).then(function(a){
+      $('lvList').innerHTML=a.length?a.map(function(q){
+        var d=q.kind==='LEAVE'?('چھٹی: '+dsh(q.date)+(q.to&&q.to!==q.date?' سے '+dsh(q.to):'')+' — '+esc(q.detail)):('فون میں محفوظ حاضری: '+dsh(q.date)+' '+esc(q.detail));
+        return '<div class="req">'+d+' <span class="tag '+esc(q.st)+'">'+esc(q.status)+'</span></div>'}).join(''):'<p>کوئی درخواست نہیں۔</p>';
+    }).catch(function(e){msg($('lvMsg'),e)});
+  }
+  function dsh(d){var p=String(d||'').split('-');return '<bdi dir="ltr">'+(p.length===3?p[2]+'-'+p[1]:esc(d))+'</bdi>'}
+  $('lvMine').onclick=function(){var w=who();if(w){msg($('lvMsg'),'');showMine(w)}};
   function go(type){
     var name=$('name').value,pin=$('pin').value.trim();
     if(!name)return msg($('wmsg'),'پہلے اپنا نام چنیں');
     if(!pin)return msg($('wmsg'),'اپنا PIN لکھیں');
     if(NEED_PIC&&!PHOTO)return msg($('wmsg'),'پہلے کیمرا کھول کر اپنی تصویر لیں');
     $('bIn').disabled=$('bOut').disabled=true;msg($('wmsg'),'لوکیشن لی جا رہی ہے...',true);
-    gps().then(function(c){msg($('wmsg'),'محفوظ ہو رہا ہے...',true);return run('punch',{name:name,pin:pin,type:type,lat:c.latitude,lng:c.longitude,acc:c.accuracy,device:dev,photo:PHOTO})})
+    var pressed=Date.now(),P=null;
+    gps().then(function(c){
+      P={name:name,pin:pin,type:type,lat:c.latitude,lng:c.longitude,acc:c.accuracy,device:dev,photo:PHOTO};
+      if(navigator.onLine===false)throw 'انٹرنیٹ نہیں';
+      msg($('wmsg'),'محفوظ ہو رہا ہے...',true);return run('punch',P)})
     .then(function(r){
       if(!r.ok)return msg($('wmsg'),r.msg);
+      show($('waBtn'),true);$('doneHint').textContent='حاضری محفوظ ہو گئی ہے۔ اب اوپر والا بٹن دبا کر میسج مالک کو ضرور بھیجیں۔';
       ls('hz_name',name);$('pin').value='';msg($('wmsg'),'');PHOTO='';show($('prev'),false);$('camOpen').textContent='📷 کیمرا کھولیں';
       $('doneText').textContent=r.name+' : '+(r.type==='IN'?'Check In':'Check Out')+' ✓  '+r.time+'  ('+r.date+')';
       if(r.note){var nd=document.createElement('div');nd.className='msg err';nd.textContent=r.note;$('doneText').appendChild(nd)}
       $('waBtn').href=r.waUrl;show($('form'),false);show($('done'),true);
-    }).catch(function(e){msg($('wmsg'),e)}).then(function(){$('bIn').disabled=$('bOut').disabled=false});
+    }).catch(function(e){if(P&&isNet(e)){P.offlineAt=pressed;saveOffline(P)}else msg($('wmsg'),e)}).then(function(){$('bIn').disabled=$('bOut').disabled=false});
   }
   $('bIn').onclick=function(){go('IN')};$('bOut').onclick=function(){go('OUT')};
   $('again').onclick=function(){show($('done'),false);show($('form'),true)};
@@ -237,7 +322,7 @@ function admin(){
       $('shopState').textContent=d.shopSet?('لوکیشن محفوظ ہے۔ حد: '+d.radius+' میٹر'):'لوکیشن ابھی محفوظ نہیں ہے۔ پہلے یہ کریں۔';
       $('wurl').textContent=URL;
       try{new QRCode($('qr'),{text:URL,width:260,height:260,correctLevel:QRCode.CorrectLevel.M})}catch(e){$('qr').textContent='QR نہیں بن سکا'}
-      renderToday(d.today);defaultPeriod();
+      renderToday(d.today);defaultPeriod();reqBadge(d.pending);loadReq();
     }).catch(function(e){msg($('amsg'),e)}).then(function(){$('bLogin').disabled=false});
   };
   [].forEach.call(document.querySelectorAll('.tabs button'),function(b){b.onclick=function(){
@@ -249,6 +334,35 @@ function admin(){
     $('todayTbl').innerHTML='<table><tr><th>نام</th><th class="n">In</th><th class="n">Out</th><th>لیٹ</th><th>اوور ٹائم</th></tr>'+rows.map(function(r){
       return '<tr><td>'+esc(r.name)+(r.flag?'<br><small style="color:#b36b00">'+esc(r.flag)+'</small>':'')+'</td><td class="n">'+(r.inT?esc(r.inT):'<b style="color:#d7262e">نہیں آیا</b>')+pic(r.inPic)+'</td><td class="n">'+esc(r.outT)+pic(r.outPic)+'</td><td>'+(r.late?esc(r.late)+' منٹ':'')+'</td><td>'+(r.ot?esc(r.ot)+' منٹ':'')+'</td></tr>'}).join('')+'</table>';
   }
+  function reqBadge(n){$('reqN').textContent=n?'('+n+')':''}
+  var KIND={LEAVE:'📝 چھٹی',OFFLINE:'📶 فون میں محفوظ حاضری',OT:'⏰ اوور ٹائم'};
+  function dsh(d){var p=String(d||'').split('-');return '<bdi dir="ltr">'+(p.length===3?p[2]+'-'+p[1]+'-'+p[0]:esc(d))+'</bdi>'}
+  function loadReq(){
+    run('adminRequests',PIN).then(function(r){
+      reqBadge(r.pending.length);
+      $('reqList').innerHTML=r.pending.length?r.pending.map(function(q){
+        var d='<b>'+KIND[q.kind]+'</b> — '+esc(q.name)+' — '+dsh(q.date)+(q.to&&q.to!==q.date?' سے '+dsh(q.to):'');
+        if(q.kind==='LEAVE')d+='<br>وجہ: '+esc(q.detail);
+        if(q.kind==='OFFLINE')d+='<br><bdi dir="ltr">'+esc(q.detail)+'</bdi>'+(q.dist!==''&&q.dist!=null?' · دکان سے '+esc(q.dist)+' میٹر':'')+'<br><small style="color:#666">انٹرنیٹ نہیں تھا، فون نے یہ وقت بعد میں بھیجا</small>'+(q.pic?'<br><img src="'+q.pic+'" alt="" style="width:72px;height:72px;object-fit:cover;border:1px solid #999">':'');
+        if(q.kind==='OT')d+='<br>'+esc(q.detail)+' ('+esc(q.mins)+' منٹ)';
+        return '<div class="req">'+d+'<div class="acts"><button class="in" data-id="'+esc(q.id)+'" data-ok="1">✓ منظور</button><button class="out" data-id="'+esc(q.id)+'" data-ok="0">✗ نامنظور</button></div></div>'}).join(''):'<p>ابھی کچھ منظوری کے لیے نہیں۔</p>';
+      $('reqDone').innerHTML=r.recent.length?r.recent.map(function(q){return '<div class="req" style="font-size:15px">'+KIND[q.kind]+' — '+esc(q.name)+' — '+dsh(q.date)+(q.to&&q.to!==q.date?' سے '+dsh(q.to):'')+(q.detail?' — '+esc(q.detail):'')+' <span class="tag '+esc(q.st)+'">'+esc(q.status)+'</span></div>'}).join(''):'<p>ابھی کوئی نہیں۔</p>';
+      OTON=r.otOn;$('otState').textContent=r.otOn?('چالو ہے ('+dsh(r.otFrom)+' سے): 9:30 کے بعد کا اوور ٹائم صرف آپ کی منظوری کے بعد گنا جاتا ہے۔'):'بند ہے: 9:30 کے بعد کا اوور ٹائم پہلے کی طرح خود گنا جاتا ہے۔';
+      $('bOt').textContent=r.otOn?'منظوری بند کریں (اوور ٹائم خود گنا جائے)':'منظوری چالو کریں (آج سے)';
+    }).catch(function(e){msg($('reqMsg'),e)});
+  }
+  var OTON=false,OTARM=0;
+  $('bReq').onclick=function(){msg($('reqMsg'),'');loadReq()};
+  $('reqList').onclick=function(ev){
+    var b=ev.target.closest('button[data-id]');if(!b)return;
+    [].forEach.call(b.parentNode.querySelectorAll('button'),function(x){x.disabled=true});
+    run('adminDecide',PIN,b.dataset.id,b.dataset.ok==='1').then(function(t){msg($('reqMsg'),t,true);loadReq();return run('adminToday',PIN).then(renderToday)}).catch(function(e){msg($('reqMsg'),e);loadReq()});
+  };
+  $('bOt').onclick=function(){
+    if(Date.now()-OTARM>6000){OTARM=Date.now();msg($('otMsg'),'پکا؟ یقین ہے تو یہی بٹن دوبارہ دبائیں۔');return}
+    OTARM=0;$('bOt').disabled=true;
+    run('adminSetOtApproval',PIN,!OTON).then(function(t){msg($('otMsg'),t,true);loadReq()}).catch(function(e){msg($('otMsg'),e)}).then(function(){$('bOt').disabled=false});
+  };
   $('bAddOut').onclick=function(){
     var b=$('bAddOut');b.disabled=true;msg($('omsg'),'');
     run('adminAddOut',PIN,$('oName').value,$('oDate').value,$('oTime').value).then(function(t){msg($('omsg'),t,true);return run('adminToday',PIN).then(renderToday)}).catch(function(e){msg($('omsg'),e)}).then(function(){b.disabled=false});
@@ -279,13 +393,13 @@ function admin(){
   };
   $('wLate').onchange=$('wEarly').onchange=$('advIn').oninput=function(){renderSlip()};
   $('lUr').onclick=function(){LANG='ur';langBtns();renderSlip()};$('lEn').onclick=function(){LANG='en';langBtns();renderSlip()};
-  function langBtns(){$('lUr').style.background=LANG==='ur'?'#111':'#ddd';$('lUr').style.color=LANG==='ur'?'#fff':'#111';$('lEn').style.background=LANG==='en'?'#111':'#ddd';$('lEn').style.color=LANG==='en'?'#fff':'#111'}
+  function langBtns(){$('lUr').style.background=LANG==='ur'?'#121212':'#ddd';$('lUr').style.color=LANG==='ur'?'#fff':'#111';$('lEn').style.background=LANG==='en'?'#111':'#ddd';$('lEn').style.color=LANG==='en'?'#fff':'#111'}
   $('bPrint').onclick=function(){window.print()};
   var L={ur:{title:'وظیفے کی سلپ',name:'نام',period:'مدت',salary:'ماہانہ وظیفہ',day:'ایک دن',min:'ایک منٹ',date:'تاریخ',in:'آمد',out:'روانگی',st:'کیفیت',late:'لیٹ (منٹ)',early:'جلدی (منٹ)',ot:'اوور ٹائم (منٹ)',cut:'کٹوتی',add:'اضافہ',
-      s:{present:'حاضر',absent:'غیر حاضر',friday:'جمعہ (چھٹی)',friwork:'جمعہ کام (+1 دن)',holiday:'چھٹی',before:'سسٹم سے پہلے',notjoined:'ابھی شامل نہیں',future:'—',pending:'آج',noout:'روانگی درج نہیں'},
+      s:{present:'حاضر',absent:'غیر حاضر',leave:'منظور شدہ چھٹی',friday:'جمعہ (چھٹی)',friwork:'جمعہ کام (+1 دن)',holiday:'چھٹی',before:'سسٹم سے پہلے',notjoined:'ابھی شامل نہیں',future:'—',pending:'آج',noout:'روانگی درج نہیں'},
       sum:'خلاصہ',abs:'غیر حاضری',lateT:'لیٹ',earlyT:'جلدی جانا',otT:'اوور ٹائم',fri:'جمعہ کام',nj:'شمولیت سے پہلے کے دن',adv:'ایڈوانس',waived:'معاف',net:'قابلِ ادائیگی رقم',days:'دن',mins:'منٹ',sign1:'وصول کنندہ',sign2:'مالک'},
     en:{title:'Stipend Slip',name:'Name',period:'Period',salary:'Monthly stipend',day:'One day',min:'One minute',date:'Date',in:'In',out:'Out',st:'Status',late:'Late (min)',early:'Early (min)',ot:'Overtime (min)',cut:'Deduction',add:'Addition',
-      s:{present:'Present',absent:'Absent',friday:'Friday (off)',friwork:'Friday worked (+1 day)',holiday:'Holiday',before:'Before system',notjoined:'Not joined yet',future:'—',pending:'Today',noout:'No check-out'},
+      s:{present:'Present',absent:'Absent',leave:'Approved leave',friday:'Friday (off)',friwork:'Friday worked (+1 day)',holiday:'Holiday',before:'Before system',notjoined:'Not joined yet',future:'—',pending:'Today',noout:'No check-out'},
       sum:'Summary',abs:'Absence',lateT:'Late',earlyT:'Early leaving',otT:'Overtime',fri:'Friday work',nj:'Days before joining',adv:'Advance',waived:'waived',net:'Net payable',days:'days',mins:'min',sign1:'Received by',sign2:'Owner'}};
   function rs(x){return 'Rs '+Math.round(x).toLocaleString('en-US')}
   function t12(t){if(!t)return '';var p=t.split(':'),h=+p[0];return ((h%12)||12)+':'+p[1]+(h<12?' AM':' PM')}
@@ -297,7 +411,7 @@ function admin(){
     var net=r.salary-absAmt-njAmt-(wl?0:lateAmt)-(we?0:earlyAmt)+otAmt+friAmt-adv;
     var rows=r.days.map(function(d){
       var cut=d.status==='present'||d.status==='noout'?((wl?0:d.late)+(we?0:d.early))*r.perMin:d.cut;
-      return '<tr class="st-'+d.status+'"><td class="n">'+dshow(d.date)+'</td><td class="n">'+t12(d.inT)+'</td><td class="n">'+t12(d.outT)+'</td><td>'+esc(l.s[d.status]||d.status)+(d.holName?' ('+esc(d.holName)+')':'')+(d.flag?'<br><small>'+esc(d.flag)+'</small>':'')+'</td><td>'+(d.late||'')+'</td><td>'+(d.early||'')+'</td><td>'+(d.ot||'')+'</td><td class="n">'+(cut?'-'+Math.round(cut):'')+(d.add?' +'+Math.round(d.add):'')+'</td></tr>'}).join('');
+      return '<tr class="st-'+d.status+'"><td class="n">'+dshow(d.date)+'</td><td class="n">'+t12(d.inT)+'</td><td class="n">'+t12(d.outT)+'</td><td>'+esc(l.s[d.status]||d.status)+(d.holName?' ('+esc(d.holName)+')':'')+(d.flag?'<br><small>'+esc(d.flag)+'</small>':'')+'</td><td>'+(d.late||'')+'</td><td>'+(d.early||'')+'</td><td>'+(d.ot||'')+(d.otPending?'<br><small style="color:#b36b00">'+d.otPending+' ('+(LANG==='ur'?'منظوری باقی':'not approved')+')</small>':'')+'</td><td class="n">'+(cut?'-'+Math.round(cut):'')+(d.add?' +'+Math.round(d.add):'')+'</td></tr>'}).join('');
     function line(label,detail,amt,sign){return '<tr><td>'+label+'</td><td>'+detail+'</td><td class="n">'+(sign||'')+rs(amt)+'</td></tr>'}
     box.innerHTML='<h2>'+l.title+'</h2>'+
       '<table class="sum"><tr><td>'+l.name+'</td><td colspan="2">'+esc(r.name)+'</td></tr><tr><td>'+l.period+'</td><td colspan="2" class="n">'+dshow(r.start)+' → '+dshow(r.end)+'</td></tr>'+
