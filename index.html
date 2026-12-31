@@ -273,7 +273,9 @@ function worker(){
     $('name').innerHTML='<option value="">-- نام چنیں --</option>'+n.map(function(x){return '<option>'+esc(x)+'</option>'}).join('');
     var last=ls('hz_name');if(last&&n.indexOf(last)>=0)$('name').value=last;
   }
-  run('getWorkerConfig').then(function(cfg){NEED_PIC=cfg.selfie;show($('selfieBox'),NEED_PIC);ls('hz_cfg',JSON.stringify(cfg));fillNames(cfg.names);flush()}).catch(function(e){
+  // Show the names saved on this phone straight away, then refresh them from the server.
+  (function(){var c=null;try{c=JSON.parse(ls('hz_cfg')||'null')}catch(x){}if(c&&c.names&&c.names.length){NEED_PIC=c.selfie;show($('selfieBox'),NEED_PIC);fillNames(c.names)}})();
+  run('getWorkerConfig').then(function(cfg){var keep=$('name').value;NEED_PIC=cfg.selfie;show($('selfieBox'),NEED_PIC);ls('hz_cfg',JSON.stringify(cfg));fillNames(cfg.names);if(keep&&cfg.names.indexOf(keep)>=0)$('name').value=keep;flush()}).catch(function(e){
     // No internet: use the names saved on this phone last time, so attendance can still be saved offline.
     var c=null;try{c=JSON.parse(ls('hz_cfg')||'null')}catch(x){}
     if(c&&c.names&&c.names.length){NEED_PIC=c.selfie;show($('selfieBox'),NEED_PIC);fillNames(c.names);msg($('wmsg'),'انٹرنیٹ نہیں ہے۔ حاضری پھر بھی لگائیں، فون میں محفوظ ہو جائے گی اور انٹرنیٹ آنے پر خود چلی جائے گی۔');return}
