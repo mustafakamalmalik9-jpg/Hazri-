@@ -285,7 +285,7 @@ function worker(){
   }
   // Show the names saved on this phone straight away, then refresh them from the server.
   (function(){var c=null;try{c=JSON.parse(ls('hz_cfg')||'null')}catch(x){}if(c&&c.names&&c.names.length){NEED_PIC=c.selfie;show($('selfieBox'),NEED_PIC);fillNames(c.names)}})();
-  run('getWorkerConfig').then(function(cfg){var keep=$('name').value;NEED_PIC=cfg.selfie;show($('selfieBox'),NEED_PIC);ls('hz_cfg',JSON.stringify(cfg));fillNames(cfg.names);if(keep&&cfg.names.indexOf(keep)>=0)$('name').value=keep;flush()}).catch(function(e){
+  run('getWorkerConfig').then(function(cfg){var keep=$('name').value;setSync(cfg.now);NEED_PIC=cfg.selfie;show($('selfieBox'),NEED_PIC);ls('hz_cfg',JSON.stringify(cfg));fillNames(cfg.names);if(keep&&cfg.names.indexOf(keep)>=0)$('name').value=keep;flush()}).catch(function(e){
     // No internet: use the names saved on this phone last time, so attendance can still be saved offline.
     var c=null;try{c=JSON.parse(ls('hz_cfg')||'null')}catch(x){}
     if(c&&c.names&&c.names.length){NEED_PIC=c.selfie;show($('selfieBox'),NEED_PIC);fillNames(c.names);msg($('wmsg'),'انٹرنیٹ نہیں ہے۔ حاضری پھر بھی لگائیں، فون میں محفوظ ہو جائے گی اور انٹرنیٹ آنے پر خود چلی جائے گی۔');return}
@@ -296,9 +296,15 @@ function worker(){
   function qSet(a){ls('hz_q',JSON.stringify(a));qShow()}
   function qShow(){var n=qGet().length;$('qinfo').innerHTML=n?'<div class="msg err">📶 '+n+' حاضری انٹرنیٹ نہ ہونے کی وجہ سے اس فون میں محفوظ ہے۔ انٹرنیٹ آتے ہی خود چلی جائے گی۔ یہ پیج بند نہ کریں یا بعد میں دوبارہ کھولیں۔</div>':''}
   var FLUSHING=false;
+  // Real time without internet: remember the server's clock together with the page's own running timer
+  // (performance.now), which changing the phone's clock does not affect.
+  var SYNC=null;
+  function setSync(ms){if(ms)SYNC={srv:Number(ms),perf:performance.now()}}
+  document.addEventListener('visibilitychange',function(){if(!document.hidden&&navigator.onLine!==false)run('getWorkerConfig').then(function(c){setSync(c.now)}).catch(function(){})});
+  function trueNow(){return SYNC?{t:Math.round(SYNC.srv+performance.now()-SYNC.perf),src:'timer'}:{t:Date.now(),src:'phone'}}
   function flush(){
     var q=qGet();if(FLUSHING||!q.length)return;FLUSHING=true;
-    run('punch',q[0]).then(function(r){
+    q[0].sentPhone=Date.now();run('punch',q[0]).then(function(r){
       var a=qGet();a.shift();qSet(a);FLUSHING=false;
       msg($('qmsg')||$('wmsg'),r.ok?('✓ محفوظ شدہ حاضری پہنچ گئی: '+r.name+' '+(r.type==='IN'?'Check In':'Check Out')+' '+r.time+' ('+r.date+')۔ مالک کی منظوری کے بعد گنی جائے گی۔'):('محفوظ شدہ حاضری نہیں لگ سکی: '+r.msg),r.ok);
       flush();
@@ -387,7 +393,7 @@ function worker(){
     if(!pin)return msg($('wmsg'),'اپنا PIN لکھیں');
     if(NEED_PIC&&!PHOTO)return msg($('wmsg'),'پہلے کیمرا کھول کر اپنی تصویر لیں');
     $('bIn').disabled=$('bOut').disabled=true;msg($('wmsg'),'لوکیشن لی جا رہی ہے...',true);
-    var pressed=Date.now(),P=null;
+    var pressed=Date.now(),TN=trueNow(),P=null;
     gps().then(function(c){
       P={name:name,pin:pin,type:type,lat:c.latitude,lng:c.longitude,acc:c.accuracy,device:dev,photo:PHOTO};
       if(navigator.onLine===false)throw 'انٹرنیٹ نہیں';
@@ -399,7 +405,7 @@ function worker(){
       $('doneText').textContent=r.name+' : '+(r.type==='IN'?'Check In':'Check Out')+' ✓  '+r.time+'  ('+r.date+')';
       if(r.note){var nd=document.createElement('div');nd.className='msg err';nd.textContent=r.note;$('doneText').appendChild(nd)}
       $('waBtn').href=r.waUrl;show($('form'),false);show($('done'),true);
-    }).catch(function(e){if(P&&isNet(e)){P.offlineAt=pressed;saveOffline(P)}else msg($('wmsg'),e)}).then(function(){$('bIn').disabled=$('bOut').disabled=false});
+    }).catch(function(e){if(P&&isNet(e)){P.offlineAt=TN.t;P.timeSrc=TN.src;P.phoneAt=pressed;saveOffline(P)}else msg($('wmsg'),e)}).then(function(){$('bIn').disabled=$('bOut').disabled=false});
   }
   $('bIn').onclick=function(){go('IN')};$('bOut').onclick=function(){go('OUT')};
   $('again').onclick=function(){show($('done'),false);show($('form'),true);myLoad(false)};
