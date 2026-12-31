@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hazri</title>
-<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;700&family=Noto+Naskh+Arabic:wght@400;700&family=Noto+Nastaliq+Urdu:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Noto+Naskh+Arabic:wght@400;700&family=Noto+Nastaliq+Urdu:wght@700&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#121212;--accent:#feaa00;--red:#d7262e;--green:#1a8a3a;--mute:#666;--line:#ddd;--bg:#efefef}
 *{box-sizing:border-box}
@@ -49,15 +49,38 @@ input[type=date],input[type=time]{min-width:0;font-size:16px;padding:10px 6px}
 @media print{.noprint,.top{display:none!important}body{background:#fff}.card{box-shadow:none;padding:0}.wrap{max-width:none}}
 
 html,body{max-width:100%;overflow-x:hidden}
+
+/* ideastore.pk black & yellow look (same as Hisab app and kaam pages) */
+:root{--ink:#111;--accent:#FEAA00;--bg:#F3F3F3;--line:#E4E4E4}
+.top{background:#111;color:#fff;border-bottom:3px solid #FEAA00;padding:12px 16px;justify-content:flex-start;gap:14px}
+.top img{background:#fff;border-radius:6px;padding:5px 9px;height:30px;box-sizing:content-box}
+.top h1{color:#FEAA00;font-size:21px}
+.card{border-radius:12px;border:1px solid #E4E4E4;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.hero{background:#111;color:#fff;border-color:#111}.hero .clock{color:#FEAA00}.hero .date{color:#bbb}
+h3{font-weight:700}h3::after{content:"";display:block;width:52px;height:4px;background:#FEAA00;border-radius:2px;margin-top:4px}
+.row h3::after{width:44px}
+select,input{border:1px solid #ccc;border-radius:8px}
+select:focus,input:focus{outline:3px solid #FEAA00;outline-offset:0;border-color:#FEAA00}
+button,.btn{border-radius:8px}
+.acc{background:#FEAA00;color:#111;box-shadow:0 2px 0 #C98700}
+.dark{background:#111;color:#fff}
+.in{box-shadow:0 2px 0 #10602a}.out{box-shadow:0 2px 0 #9e1a20}
+.tabs button{background:#fff;color:#111;border:1px solid #E4E4E4}
+.tabs button.on{background:#111;color:#FEAA00;border-color:#111}
+th{background:#111;color:#fff}
+.req,.tag,.msg{border-radius:8px}
+.mysum div{border-radius:8px;background:#fff;border:1px solid #E4E4E4;border-top:3px solid #FEAA00}
+.mysum div:first-child{background:#111;color:#fff;border-color:#111}.mysum div:first-child b{color:#FEAA00}
+@media print{.hero{background:#fff;color:#111}th{background:#eee;color:#111}}
 </style>
 </head>
 <body>
-<div class="top noprint"><h1 id="title">حاضری</h1><img src="https://mustafakamalmalik9-jpg.github.io/Hazri-/logo.jpg" alt="ideastore.pk" onerror="this.remove()"></div>
+<div class="top noprint"><img src="https://mustafakamalmalik9-jpg.github.io/Hazri-/kaam-logo.jpg" alt="ideastore.pk" onerror="this.remove()"><h1 id="title">حاضری</h1></div>
 <div class="wrap">
 
 <!-- WORKER -->
 <div id="worker" class="hide">
-  <div class="card">
+  <div class="card hero">
     <div class="clock" id="clock">--:--</div>
     <div class="date" id="today"></div>
   </div>
