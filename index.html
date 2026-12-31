@@ -40,6 +40,7 @@ input[type=date],input[type=time]{min-width:0;font-size:16px;padding:10px 6px}
 .slip h2{margin:0 0 4px;font-size:20px}
 .sum td{font-weight:700}.tot td{font-size:18px;border-top:2px solid #111}
 .st-absent{color:var(--red)}.st-leave{color:#b36b00}
+.myday{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:9px 2px;font-size:15px}.myday b{font-size:16px}.mysum{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}.mysum div{background:#f6f6f6;border-top:3px solid var(--accent);padding:8px 4px;text-align:center;font-size:13px}.mysum b{display:block;font-size:20px}
 .req{border:1px solid var(--line);padding:10px;margin-top:10px}
 .req .acts{display:flex;gap:8px}.req .acts button{margin-top:8px;font-size:16px;min-height:44px;padding:6px}
 .tag{display:inline-block;padding:0 8px;font-size:14px;font-weight:700;background:#eee}
@@ -90,6 +91,14 @@ html,body{max-width:100%;overflow-x:hidden}
       <button class="acc small" id="lvSend">درخواست بھیجیں</button>
       <button class="small" id="lvMine" style="background:#ddd;color:#111">میری درخواستیں دیکھیں</button>
       <div id="lvMsg"></div><div id="lvList"></div>
+    </div>
+  </div>
+  <div class="card" id="myCard">
+    <button class="dark small" id="myToggle" style="margin-top:0">📅 میری حاضری</button>
+    <div id="myBox" class="hide">
+      <p style="color:#666;font-size:15px;margin:8px 0 0">اوپر اپنا نام چنیں اور PIN لکھیں۔</p>
+      <div class="row"><button class="acc small" id="myNow">اس مہینے</button><button class="small" id="myPrev" style="background:#ddd;color:#111">پچھلا مہینہ</button></div>
+      <div id="myMsg"></div><div id="myOut"></div>
     </div>
   </div>
   <div class="card hide" id="done">
@@ -287,6 +296,33 @@ function worker(){
   }
   function dsh(d){var p=String(d||'').split('-');return '<bdi dir="ltr">'+(p.length===3?p[2]+'-'+p[1]:esc(d))+'</bdi>'}
   $('lvMine').onclick=function(){var w=who();if(w){msg($('lvMsg'),'');showMine(w)}};
+
+  $('myToggle').onclick=function(){show($('myBox'),$('myBox').classList.contains('hide'))};
+  var ST={present:'حاضر',absent:'غیر حاضر',leave:'چھٹی (اجازت سے)',friday:'جمعہ (چھٹی)',friwork:'جمعہ کو کام',holiday:'چھٹی',pending:'آج',noout:'Check Out نہیں',notjoined:'—'};
+  function mm(n){n=n||0;var h=Math.floor(n/60),m=n%60;return '<bdi dir="ltr">'+(h?h+'h ':'')+m+'m</bdi>'}
+  function rsw(n,sg){return '<bdi dir="ltr">'+(sg||'')+'Rs '+Math.round(n).toLocaleString('en-US')+'</bdi>'}
+  function myLoad(prev){
+    var n=$('name').value,p=$('pin').value.trim();
+    if(!n)return msg($('myMsg'),'اوپر اپنا نام چنیں');if(!p)return msg($('myMsg'),'اوپر اپنا PIN لکھیں');
+    msg($('myMsg'),'دیکھ رہے ہیں...',true);$('myOut').innerHTML='';
+    run('myAccount',{name:n,pin:p,prev:!!prev}).then(function(r){
+      msg($('myMsg'),'');var t=r.totals;
+      var h='<p style="margin:8px 0 0"><b>'+esc(r.name)+'</b> — '+dsh2(r.start)+' سے '+dsh2(r.end)+'</p>'+
+        '<div class="mysum"><div><b>'+t.present+'</b>حاضر</div><div><b>'+t.absent+'</b>غیر حاضر</div><div><b>'+t.fridayWork+'</b>جمعہ کو کام</div>'+
+        '<div><b>'+mm(t.lateMin)+'</b>دیر سے آنا</div><div><b>'+mm(t.earlyMin)+'</b>جلدی جانا</div><div><b>'+mm(t.otMin)+'</b>اوور ٹائم</div></div>';
+      if(r.money){
+        h+='<table class="sum"><tr><td>وظیفہ</td><td class="n">'+rsw(r.salary)+'</td></tr><tr><td>کٹوتی</td><td class="n">-'+rsw(r.cut)+'</td></tr><tr><td>اضافہ</td><td class="n">+'+rsw(r.add)+'</td></tr><tr><td>ایڈوانس</td><td class="n">-'+rsw(r.advTotal)+'</td></tr><tr><td><b>باقی</b></td><td class="n"><b>'+rsw(r.balance)+'</b></td></tr></table>';
+        if(r.advances.length)h+='<div style="font-size:14px;color:#555;margin-top:6px">'+r.advances.map(function(a){return dsh2(a.date)+': '+rsw(a.amount)+(a.note?' ('+esc(a.note)+')':'')}).join('<br>')+'</div>';
+      }
+      h+=r.days.map(function(d){
+        var x=[];if(d.late)x.push('دیر '+mm(d.late));if(d.early)x.push('جلدی '+mm(d.early));if(d.ot)x.push('اوور ٹائم '+mm(d.ot));if(d.otPending)x.push('اوور ٹائم منظوری باقی '+mm(d.otPending));if(d.auto)x.push('خودکار Check Out');
+        var m=r.money&&(d.cut||d.add)?' · '+(d.cut?rsw(d.cut,'-'):'')+(d.add?' '+rsw(d.add,'+'):''):'';
+        return '<div class="myday st-'+d.status+'"><div><b>'+dsh2(d.date)+'</b> '+(ST[d.status]||d.status)+(d.holName?' ('+esc(d.holName)+')':'')+'<br><small>'+x.join('، ')+m+'</small></div><div class="n" style="text-align:left;white-space:nowrap"><bdi dir="ltr">'+esc(d.inT||'')+(d.outT?' – '+esc(d.outT):'')+'</bdi></div></div>'}).join('')||'<p>ابھی کوئی دن نہیں۔</p>';
+      $('myOut').innerHTML=h;
+    }).catch(function(e){msg($('myMsg'),e)});
+  }
+  function dsh2(d){var p=String(d||'').split('-');return '<bdi dir="ltr">'+(p.length===3?p[2]+'-'+p[1]:esc(d))+'</bdi>'}
+  $('myNow').onclick=function(){myLoad(false)};$('myPrev').onclick=function(){myLoad(true)};
   function go(type){
     var name=$('name').value,pin=$('pin').value.trim();
     if(!name)return msg($('wmsg'),'پہلے اپنا نام چنیں');
