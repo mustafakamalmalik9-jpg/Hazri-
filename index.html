@@ -88,13 +88,13 @@ th{background:#111;color:#fff}
     <div class="clock" id="clock">--:--</div>
     <div class="date" id="today"></div>
   </div>
-  <div class="card" id="login">
+  <div class="card" id="wLogin">
     <h3 style="margin-top:0">لاگ ان</h3>
     <label for="name">اپنا نام چنیں</label>
     <select id="name"><option value="">لوڈ ہو رہا ہے...</option></select>
     <label for="pin">اپنا PIN</label>
     <input id="pin" class="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off">
-    <button class="acc" id="bLogin">داخل ہوں</button>
+    <button class="acc" id="wbLogin">داخل ہوں</button>
     <div id="lmsg"></div>
   </div>
   <div class="who hide" id="whoBar"><span>👤 <b id="whoName"></b></span><button class="small" id="bLogout">لاگ آؤٹ</button></div>
@@ -370,16 +370,16 @@ function worker(){
 
   // ---- login: name + PIN once, then the boy's own page (punch, month, leave). Logs out after 5 idle minutes (shared phones). ----
   var HOME=['whoBar','form','leaveCard','myCard'],IDLE=null;
-  function home(on){show($('login'),!on);HOME.forEach(function(id){show($(id),on)});if(!on){show($('done'),false);$('myOut').innerHTML='';$('lvList').innerHTML=''}}
-  function poke(){clearTimeout(IDLE);if(!$('login').classList.contains('hide'))return;IDLE=setTimeout(logout,5*60000)}
+  function home(on){show($('wLogin'),!on);HOME.forEach(function(id){show($(id),on)});if(!on){show($('done'),false);$('myOut').innerHTML='';$('lvList').innerHTML=''}}
+  function poke(){clearTimeout(IDLE);if(!$('wLogin').classList.contains('hide'))return;IDLE=setTimeout(logout,5*60000)}
   ['click','touchstart','keydown'].forEach(function(ev){document.addEventListener(ev,poke,true)});
   function logout(){clearTimeout(IDLE);$('pin').value='';home(false);msg($('lmsg'),'')}
   $('bLogout').onclick=logout;
-  $('pin').addEventListener('keydown',function(e){if(e.key==='Enter')$('bLogin').click()});
-  $('bLogin').onclick=function(){
+  $('pin').addEventListener('keydown',function(e){if(e.key==='Enter')$('wbLogin').click()});
+  $('wbLogin').onclick=function(){
     var n=$('name').value,p=$('pin').value.trim();
     if(!n)return msg($('lmsg'),'اپنا نام چنیں');if(!p)return msg($('lmsg'),'اپنا PIN لکھیں');
-    var b=$('bLogin');b.disabled=true;msg($('lmsg'),'کھول رہے ہیں...',true);
+    var b=$('wbLogin');b.disabled=true;msg($('lmsg'),'کھول رہے ہیں...',true);
     run('myAccount',{name:n,pin:p,prev:false}).then(function(r){
       msg($('lmsg'),'');ls('hz_name',n);$('whoName').textContent=n;home(true);poke();showAcct(r);
     }).catch(function(e){
