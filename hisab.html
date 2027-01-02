@@ -311,7 +311,7 @@ const F={pq:'',jk:'all',js:'open',jm:'',em:'',sm:''};
 function go(v,s){if(v==='online'){location.href='online.html';return}if(v==='books'){location.href='hisab.html';return}view=v;sub=s||null;try{history.replaceState(null,'','#'+v)}catch(e){}render();window.scrollTo(0,0)}
 function renderNav(){
   const sideOn=view==='more'?'':view;
-  $('#side').innerHTML='<div class="brand" style="flex-direction:column;align-items:flex-start;gap:6px"><img src="'+LOGO+'" alt="ideastore.pk" style="width:170px;max-width:100%;height:auto;background:#fff;padding:4px 6px"><small>'+(APP==='online'?'Online Portal':esc(settings().name||'Hisab Kitab')+' · Hisab Kitab')+'</small></div>'+
+  $('#side').innerHTML='<div class="brand" style="flex-direction:column;align-items:flex-start;gap:6px"><img src="'+LOGO+'" alt="ideastore.pk" style="width:170px;max-width:100%;height:auto;background:#fff;padding:4px 6px"><small>'+(APP==='online'?'Online Portal'+(mode0==='gs'&&GS.scope==='online'?' · Ali (manager)':''):esc(settings().name||'Hisab Kitab')+' · Hisab Kitab')+'</small></div>'+
     NAV.map(n=>'<button class="navbtn'+(sideOn===n[0]?' on':'')+'" data-go="'+n[0]+'">'+ico(n[3])+'<span>'+n[1]+'<span class="ur">'+n[2]+'</span></span></button>').join('');
   if($('#mtop'))$('#mtop').innerHTML='<img src="'+LOGO+'" alt="ideastore.pk"><b>'+esc((NAV.find(n=>n[0]===view)||['','Hisab Kitab'])[1])+'</b>';
   const inMore=(APP==='online'?['books','more']:['yaad','post','scrap','kaam','maal','staff','bills','expenses','backup','vendor','more']).includes(view);
@@ -1229,13 +1229,13 @@ function onlineShareBox(){if(APP!=='books')return '';const sh=oShare();const emp
  * device is never overwritten silently (it shows up under "Takraav" to choose). */
 const GS_API='https://script.google.com/macros/s/AKfycbx_02bGAcCKoPN2uCWj70qtNYsN-tgzP_GlvKhoRXBdfWS2qmHxdbprXeq-HnJLj5J1/exec';
 const GS_VAULT=APP==='online'?'onlineVault1':'hisabVault1',GS_SK=APP==='online'?'onlineKey1':'hisabKey1';
-const GS={tok:'',rev:0,data:{},drev:{},out:[],conf:[],subs:{},key:null,salt:null,pin:'',busy:false,online:navigator.onLine,lastOk:0,saveT:null,err:''};
+const GS={scope:'all',tok:'',rev:0,data:{},drev:{},out:[],conf:[],subs:{},key:null,salt:null,pin:'',busy:false,online:navigator.onLine,lastOk:0,saveT:null,err:''};
 const b64=u=>{let s='';new Uint8Array(u).forEach(x=>s+=String.fromCharCode(x));return btoa(s)};
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function gsDerive(pin,salt){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['encrypt','decrypt'])}
 async function gsSaveNow(){if(!GS.key)return;clearTimeout(GS.saveT);
-  const body=JSON.stringify({tok:GS.tok,rev:GS.rev,data:GS.data,drev:GS.drev,out:GS.out,conf:GS.conf});
+  const body=JSON.stringify({scope:GS.scope,tok:GS.tok,rev:GS.rev,data:GS.data,drev:GS.drev,out:GS.out,conf:GS.conf});
   const iv=crypto.getRandomValues(new Uint8Array(12));
   const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},GS.key,new TextEncoder().encode(body));
   try{localStorage.setItem(GS_VAULT,JSON.stringify({v:1,salt:b64(GS.salt),iv:b64(iv),ct:b64(ct)}))}catch(e){toast('Phone mein jagah kam hai, offline copy save nahi hui')}}
@@ -1313,7 +1313,7 @@ function gsLock(msg,first){
         try{await gsOpen(key)}catch(e){tries++;await new Promise(r=>setTimeout(r,800*tries));throw new Error('PIN ghalat hai')}
         sessionStorage.setItem(GS_SK,b64(await crypto.subtle.exportKey('raw',key)));sessionStorage.setItem(GS_SK+'p',pin);location.reload();return}
       const r=await gsCall('hLogin',{pin});if(APP==='books'&&r.scope&&r.scope!=='all'){GS.tok=r.tok;try{await gsCall('hLogout')}catch(e){}GS.tok='';throw new Error('Yeh PIN sirf Online Portal ka hai. Online Portal ka link kholein.')}const salt=crypto.getRandomValues(new Uint8Array(16));const key=await gsDerive(pin,salt);
-      GS.tok=r.tok;GS.salt=salt;GS.key=key;const a=await gsCall('hAll');GS.data={};COLS.forEach(c=>GS.data[c]={});GS.out=[];gsApply(a.docs);GS.rev=a.rev;
+      GS.tok=r.tok;GS.scope=r.scope||'all';GS.salt=salt;GS.key=key;const a=await gsCall('hAll');GS.data={};COLS.forEach(c=>GS.data[c]={});GS.out=[];gsApply(a.docs);GS.rev=a.rev;
       await gsSaveNow();sessionStorage.setItem(GS_SK,b64(await crypto.subtle.exportKey('raw',key)));sessionStorage.setItem(GS_SK+'p',pin);location.reload()}
     catch(e){$('#gsmsg').textContent=e.code==='login'?'PIN ghalat hai':(e instanceof TypeError?'Pehli dafa internet chahiye':e.message);$('#gsgo').disabled=false}};
   $('#gsgo').onclick=go;$('#gspin').addEventListener('keydown',e=>{if(e.key==='Enter')go()});$('#gspin').focus()}
@@ -1324,7 +1324,7 @@ async function gsBoot(){
   if(!raw){gsLock('',true);return null}
   if(!sk){gsLock('');return null}
   try{GS.key=await crypto.subtle.importKey('raw',unb64(sk),{name:'AES-GCM'},true,['encrypt','decrypt']);GS.salt=unb64(JSON.parse(raw).salt);
-    const o=await gsOpen(GS.key);Object.assign(GS,{tok:o.tok||'',rev:o.rev||0,data:o.data||{},drev:o.drev||{},out:(o.out||[]).map(x=>[x[0],x[1],x[2],0]),conf:o.conf||[]});GS.pin=sessionStorage.getItem(GS_SK+'p')||''}
+    const o=await gsOpen(GS.key);Object.assign(GS,{scope:o.scope||'all',tok:o.tok||'',rev:o.rev||0,data:o.data||{},drev:o.drev||{},out:(o.out||[]).map(x=>[x[0],x[1],x[2],0]),conf:o.conf||[]});GS.pin=sessionStorage.getItem(GS_SK+'p')||''}
   catch(e){sessionStorage.removeItem(GS_SK);gsLock('');return null}
   COLS.forEach(c=>{if(!GS.data[c])GS.data[c]={}});
   setInterval(()=>{if(!document.hidden)gsSync()},20000);
