@@ -599,7 +599,7 @@ const PST={sent:['Bheja','warn'],delivered:['Delivery ho gayi','acc'],returned:[
 const codDue=x=>x.status!=='returned'&&num(x.cod)>0&&!x.codGot;
 function vPost(){
   const m=F.pm||'';const all=S.post.slice().sort(byDate);
-  const cr=F.pc||'';const rows=all.filter(x=>(!cr||cname(x)===cr)&&(!m||(x.date||'').startsWith(m))&&(F.ps==='due'?codDue(x):F.ps==='done'?!codDue(x):F.ps==='cost'?!x.costSet:true));
+  const cr=F.pc||'';const rows=all.filter(x=>(!cr||cname(x)===cr)&&(!m||(x.date||'').startsWith(m))&&(F.ps==='due'?codDue(x):F.ps==='done'?!codDue(x):F.ps==='cost'?!x.costSet:F.ps==='undel'?x.status==='sent':true));
   const P=S.post.filter(x=>!cr||cname(x)===cr);const due=P.filter(codDue), mm=thisMonth();
   const PM=P.filter(x=>(x.date||'').startsWith(mm)),postM=PM.reduce((a,x)=>a+num(x.postage),0),prodM=PM.reduce((a,x)=>a+num(x.prodCost),0),packM=PM.reduce((a,x)=>a+num(x.packCost),0);
   const ms=months(S.post);
@@ -608,7 +608,7 @@ function vPost(){
   return header('COD Payments'+(cr?': '+esc(cr):''),'Courier ke paas aap ke COD paise: M&P, Pakistan Post, Daewoo')+banner()+cards+
   '<div class="grid tiles" style="margin-bottom:14px"><div class="tile lena"><span class="lbl">'+(cr?'':'KUL ')+'COD AANA BAQI</span><span class="val">'+fmt(due.reduce((a,x)=>a+num(x.cod),0))+'</span><span class="hint">'+due.length+' parcel</span></div><div class="tile dena"><span class="lbl">PARCELS KA KUL KHARCHA ('+mLabel(mm)+')</span><span class="val">'+fmt(postM+prodM+packM)+'</span><span class="hint">Courier '+fmt(postM)+' + Production '+fmt(prodM)+(packM?' + Packing '+fmt(packM):'')+' (tankhwah/ads alag)</span></div><div class="tile"><span class="lbl">IS MAHINE PARCEL</span><span class="val">'+P.filter(x=>(x.date||'').startsWith(mm)).length+'</span></div><div class="tile lena"><span class="lbl">ADVANCE MILA ('+mLabel(mm)+')</span><span class="val">'+fmt(P.filter(x=>(x.date||'').startsWith(mm)).reduce((a,x)=>a+num(x.advance),0))+'</span></div></div>'+
   '<div class="tools"><select id="pm" aria-label="Mahina"><option value="">Har mahina</option>'+ms.map(x=>'<option value="'+x+'"'+(m===x?' selected':'')+'>'+mLabel(x)+'</option>').join('')+'</select>'+
-  [['','Sab'],['due','COD baqi'],['done','Mukammal'],['cost','Kharcha baqi']].map(([v,l])=>'<button class="btn sm'+((F.ps||'')===v?' pri':'')+'" data-f="ps" data-v="'+v+'">'+l+'</button>').join('')+
+  [['','Sab'],['due','COD baqi'],['done','Mukammal'],['undel','Deliver nahi hue'],['cost','Kharcha baqi']].map(([v,l])=>'<button class="btn sm'+((F.ps||'')===v?' pri':'')+'" data-f="ps" data-v="'+v+'">'+l+'</button>').join('')+
   '<button class="btn pri" data-act="newPost">+ Naya COD parcel</button></div>'+
   '<div class="list">'+(rows.length?rows.map(x=>{const st=PST[x.status]||PST.sent;const nm=pname(x.partyId)||x.customer||'Customer';
     return '<div class="row"><button class="main" data-act="editPost" data-id="'+esc(x.id)+'" style="border:0;background:none;text-align:left;padding:0"><div class="t">'+esc(nm)+(x.city?' · '+esc(x.city):'')+'</div><div class="s"><b>'+esc(cname(x))+'</b></div><div class="s">'+esc(dLabel(x.date))+(x.tracking?' · Tracking '+esc(x.tracking):'')+(x.note?' · '+esc(x.note):'')+'</div>'+(x.address?'<div class="s">'+esc(x.address)+'</div>':'')+(num(x.total)||num(x.advance)?'<div class="s">Total '+fmt(num(x.total))+' · <b>Advance '+fmt(num(x.advance))+'</b> · COD '+fmt(num(x.cod))+'</div>':'')+(x.item?'<div class="s">'+esc(x.item)+(num(x.qty)>1?' × '+num(x.qty):'')+'</div>':'')+(x.worker?'<div class="s">Entry: '+esc(x.worker)+'</div>':'')+'<div style="margin-top:4px"><span class="chip '+st[1]+'">'+st[0]+'</span>'+(num(x.cod)>0?' <span class="chip '+(x.codGot?'lena':'warn')+'">COD '+(x.codGot?'mil gayi':'baqi')+'</span>':'')+'</div></button>'+
@@ -1142,6 +1142,7 @@ document.addEventListener('click',async ev=>{
     case 'editOexp':formOexp(S.oexp.find(x=>x.id===id));break;
     case 'saveOshare':{const sh={};document.querySelectorAll('[data-osh]').forEach(i=>{const v=num(i.value);if(v>0)sh[i.dataset.osh]=Math.min(100,v)});await put('settings','main',Object.assign({},settings(),{onlineShare:sh}));toast('Save ho gaya');osalPushSoon();break}
     case 'editPost':formPost(S.post.find(x=>x.id===id));break;
+    case 'undelList':{F.ps='undel';F.pm='';F.pc='';go('post');break}
     case 'costList':{F.ps='cost';go('post');break}
     case 'newOitem':formOitem();break;
     case 'editOitem':formOitem(S.oset.find(x=>x.id===id));break;
@@ -1248,11 +1249,13 @@ function vODay(){const d=F.od||today();const T=oDayTot(d);const dp=S.post.filter
   '<div class="tile '+(prof>=0?'lena':'dena')+'"><span class="lbl">'+(prof>=0?'MUNAFA':'NUQSAAN')+' (SALE − KHARCHA)</span><span class="val">'+fmt(Math.abs(prof))+'</span><span class="hint">'+(nc?nc+' parcel ka kharcha abhi nahi likha':'Is din ka hisab')+'</span></div></div>'+
   '<div class="sec"><h2>Is din ka kharcha kis cheez par</h2><div class="list">'+(Object.keys(T.byCat).length?Object.entries(T.byCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>'<div class="row"><div class="main"><div class="t">'+esc(k)+'</div></div><div class="amt">'+fmt(v)+'</div></div>').join(''):'<div class="empty">Koi kharcha nahi</div>')+'</div></div>';
 }
+function oPendTile(){const u=S.post.filter(x=>x.status==='sent');if(!u.length)return '';
+  return '<button class="tile warnbox" data-act="undelList" style="width:100%;margin-bottom:14px;text-align:left;border:2px solid var(--acc,#FEAA00)"><span class="lbl">ABHI DELIVER NAHI HUE (SAB DIN)</span><span class="val">'+u.length+' parcel · '+fmt(u.reduce((a,x)=>a+(num(x.total)||num(x.advance)+num(x.cod)),0))+'</span><span class="hint">Is mein COD aana baqi '+fmt(u.reduce((a,x)=>a+num(x.cod),0))+' · dabayein to list khulegi</span></button>'}
 function vOHome(){const m=F.om||thisMonth();const ms=months(S.oexp.concat(S.post).concat(S.osalsum.map(x=>({date:x.id+'-01'}))));const T=oMonthTot(m);
   const due=S.post.filter(codDue),mp=S.post.filter(x=>(x.date||'').startsWith(m));
   const got=S.post.filter(x=>x.codGot&&(x.codDate||'').startsWith(m)).reduce((a,x)=>a+num(x.cod),0);const nc=S.post.filter(x=>!x.costSet).length;
   const sp=mp.filter(x=>x.status!=='returned'),sale=sp.reduce((a,x)=>a+(num(x.total)||num(x.advance)+num(x.cod)),0),adv=sp.reduce((a,x)=>a+num(x.advance),0),prof=sale-T.tot,ncm=mp.filter(x=>!x.costSet).length;
-  const vw='<div class="tools">'+[['day','Aaj / ek din'],['month','Poora mahina']].map(([v,l])=>'<button class="btn sm'+((F.ov||'month')===v?' pri':'')+'" data-f="ov" data-v="'+v+'">'+l+'</button>').join('')+'</div>';
+  const vw='<div class="tools">'+[['day','Aaj / ek din'],['month','Poora mahina']].map(([v,l])=>'<button class="btn sm'+((F.ov||'month')===v?' pri':'')+'" data-f="ov" data-v="'+v+'">'+l+'</button>').join('')+'</div>'+oPendTile();
   if(F.ov==='day')return header('Online Portal','Ek din ka hisab')+banner()+vw+vODay()+'<div class="actions" style="margin-top:12px"><button class="btn pri" data-act="newOexp">+ Online kharcha</button><button class="btn" data-act="newPost">+ COD parcel</button></div>';
   return header('Online Portal','COD parcels aur online ka kharcha')+banner()+vw+
   '<div class="tools"><select id="om" aria-label="Mahina">'+ms.map(x=>'<option value="'+x+'"'+(m===x?' selected':'')+'>'+mLabel(x)+'</option>').join('')+'</select></div>'+
