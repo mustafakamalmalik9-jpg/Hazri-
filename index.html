@@ -44,6 +44,7 @@ input[type=date],input[type=time]{min-width:0;font-size:16px;padding:10px 6px}
 .who{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1px solid #E4E4E4;border-radius:12px;padding:8px 14px;margin-bottom:14px;font-size:18px}.who button{width:auto;margin:0;background:#111;color:#fff;padding:6px 16px;min-height:40px}
 .led{font-size:14px;margin-top:10px}.led td{padding:6px 4px}.led .neg{color:#b3121a}.led .pos{color:#1a7a34}.led .b{font-weight:700;direction:ltr;text-align:left;white-space:nowrap}
 .balbox{background:#111;color:#fff;border-radius:12px;padding:14px;text-align:center;margin:10px 0}.balbox b{display:block;color:#FEAA00;font-size:30px;direction:ltr}
+.dpics{display:flex;gap:8px;margin-top:6px}.dpics figure{margin:0;text-align:center;font-size:12px;color:#666}.dpics img{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid #ddd;display:block}
 .req{border:1px solid var(--line);padding:10px;margin-top:10px}
 .req .acts{display:flex;gap:8px}.req .acts button{margin-top:8px;font-size:16px;min-height:44px;padding:6px}
 .tag{display:inline-block;padding:0 8px;font-size:14px;font-weight:700;background:#eee}
@@ -154,7 +155,7 @@ th{background:#111;color:#fff}
     <div class="tabs noprint">
       <button data-t="tToday" class="on">آج</button>
       <button data-t="tReq">منظوری <span id="reqN"></span></button>
-      <button data-t="tSlip">وظیفہ سلپ</button>
+      <button data-t="tSlip">لڑکوں کا حساب</button>
       <button data-t="tSet">سیٹنگ / QR</button>
     </div>
     <div class="card tab" id="tToday" style="margin-top:10px">
@@ -183,6 +184,13 @@ th{background:#111;color:#fff}
     </div>
     <div class="card tab hide" id="tSlip" style="margin-top:10px">
       <div class="noprint">
+        <label for="aName">لڑکا چنیں</label><select id="aName"></select>
+        <label for="aMonth">مہینہ چنیں</label><select id="aMonth"><option value="0">چلتا مہینہ (ابھی والا)</option><option value="1">پچھلا مہینہ</option><option value="2">2 مہینے پہلے</option><option value="3">3 مہینے پہلے</option><option value="4">4 مہینے پہلے</option><option value="5">5 مہینے پہلے</option><option value="6">6 مہینے پہلے</option></select>
+        <div id="amsg2"></div>
+      </div>
+      <div id="aOut"></div>
+      <button class="dark small noprint" id="aPrint" style="display:none">پرنٹ / PDF</button>
+      <div class="noprint hide" id="oldSlip">
         <label for="sName">نام</label><select id="sName"></select>
         <div class="row">
           <div><label for="sFrom">سے</label><input type="date" id="sFrom"></div>
@@ -203,6 +211,7 @@ th{background:#111;color:#fff}
         <button class="dark small" id="bPrint">پرنٹ / PDF</button>
       </div>
       <div id="slip" class="slip" style="margin-top:12px"></div>
+      </div>
     </div>
     <div class="card tab hide" id="tSet" style="margin-top:10px">
       <h3 style="margin-top:0">دکان کی لوکیشن</h3>
@@ -243,6 +252,31 @@ function gps(){return new Promise(function(res,rej){
 if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}}
 if(MODE==='admin'){$('title').textContent='ایڈمن: حاضری اور وظیفہ';show($('admin'),true);admin()}else{show($('worker'),true);worker()}
 
+// shared: a boy's month account (used by the boy's own page and by the admin)
+var ST={present:'حاضر',absent:'غیر حاضر',leave:'چھٹی (اجازت سے)',friday:'جمعہ (چھٹی)',friwork:'جمعہ کو کام',holiday:'چھٹی',pending:'آج',noout:'Check Out نہیں',notjoined:'—'};
+function mm(n){n=n||0;var h=Math.floor(n/60),m=n%60;return '<bdi dir="ltr">'+(h?h+'h ':'')+m+'m</bdi>'}
+function rsw(n,sg){return '<bdi dir="ltr">'+(sg||'')+'Rs '+Math.round(n).toLocaleString('en-US')+'</bdi>'}
+var DAYW={present:'دیر / جلدی / اوور ٹائم',absent:'غیر حاضر',leave:'چھٹی',friwork:'جمعہ کو کام',notjoined:'نوکری سے پہلے',noout:'Check Out نہیں'};
+function dsh2(d){var p=String(d||'').split('-');return '<bdi dir="ltr">'+(p.length===3?p[2]+'-'+p[1]:esc(d))+'</bdi>'}
+function acctHtml(r){
+    var t=r.totals;
+    var h='<p style="margin:8px 0 0">'+dsh2(r.start)+' سے '+dsh2(r.end)+' تک</p>';
+    if(r.money)h+='<div class="balbox">اب تک کا باقی<b>'+rsw(r.balance)+'</b><small>وظیفہ '+rsw(r.salary)+' · کٹوتی '+rsw(r.cut,'-')+' · اضافہ '+rsw(r.add,'+')+' · ایڈوانس '+rsw(r.advTotal,'-')+'</small></div>';
+    h+='<div class="mysum"><div><b>'+t.present+'</b>حاضر</div><div><b>'+t.absent+'</b>غیر حاضر</div><div><b>'+t.fridayWork+'</b>جمعہ کو کام</div>'+
+      '<div><b>'+mm(t.lateMin)+'</b>دیر سے آنا</div><div><b>'+mm(t.earlyMin)+'</b>جلدی جانا</div><div><b>'+mm(t.otMin)+'</b>اوور ٹائم</div></div>';
+    if(r.money){
+      h+='<h3>💰 کھاتہ</h3><table class="led"><tr><th class="n">تاریخ</th><th>تفصیل</th><th class="n">رقم</th><th class="n">باقی</th></tr>'+
+        '<tr><td class="n">'+dsh2(r.start)+'</td><td>مہینے کا وظیفہ</td><td class="n pos">'+rsw(r.salary,'+')+'</td><td class="b">'+rsw(r.salary)+'</td></tr>'+
+        r.ledger.map(function(l){
+          var amt=l.kind==='day'?((l.cut?'<div class="neg">'+rsw(l.cut,'-')+'</div>':'')+(l.add?'<div class="pos">'+rsw(l.add,'+')+'</div>':'')):(l.amount<0?'<span class="pos">'+rsw(-l.amount,'+')+'</span>':'<span class="neg">'+rsw(l.amount,'-')+'</span>');
+          return '<tr><td class="n">'+dsh2(l.date)+'</td><td>'+(l.kind==='day'?(DAYW[l.status]||l.status):'<b>'+esc(l.label)+'</b>')+'</td><td class="n">'+amt+'</td><td class="b">'+rsw(l.bal)+'</td></tr>'}).join('')+'</table>';
+      if(!r.txOk)h+='<div class="msg err">ایڈوانس کی تفصیل ابھی نہیں مل سکی، باقی رقم میں ایڈوانس شامل نہیں۔</div>';
+    }
+    h+='<h3>🗓️ روز کی حاضری</h3>'+(r.days.map(function(d){
+      var x=[];if(d.late)x.push('دیر '+mm(d.late));if(d.early)x.push('جلدی '+mm(d.early));if(d.ot)x.push('اوور ٹائم '+mm(d.ot));if(d.otPending)x.push('اوور ٹائم منظوری باقی '+mm(d.otPending));if(d.auto)x.push('خودکار Check Out');
+      return '<div class="myday st-'+d.status+'"><div><b>'+dsh2(d.date)+'</b> '+(ST[d.status]||d.status)+(d.holName?' ('+esc(d.holName)+')':'')+'<br><small>'+x.join('، ')+'</small>'+((d.inPic||d.outPic)?'<div class="dpics">'+(d.inPic?'<figure><img src="'+d.inPic+'" alt=""><figcaption>آمد</figcaption></figure>':'')+(d.outPic?'<figure><img src="'+d.outPic+'" alt=""><figcaption>روانگی</figcaption></figure>':'')+'</div>':'')+'</div><div class="n" style="text-align:left;white-space:nowrap"><bdi dir="ltr">'+esc(d.inT||'')+(d.outT?' – '+esc(d.outT):'')+'</bdi></div></div>'}).join('')||'<p>ابھی کوئی دن نہیں۔</p>');
+    return h;
+}
 function worker(){
   function tick(){var d=new Date();$('clock').textContent=d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Karachi'});$('today').textContent=d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Karachi'})}
   tick();setInterval(tick,15000);
@@ -347,25 +381,8 @@ function worker(){
     run('myAccount',{name:n,pin:p,prev:!!prev}).then(showAcct).catch(function(e){msg($('myMsg'),e)});
   }
   var DAYW={present:'دیر / جلدی / اوور ٹائم',absent:'غیر حاضر',leave:'چھٹی',friwork:'جمعہ کو کام',notjoined:'نوکری سے پہلے',noout:'Check Out نہیں'};
-  function showAcct(r){
-    msg($('myMsg'),'');var t=r.totals;
-    var h='<p style="margin:8px 0 0">'+dsh2(r.start)+' سے '+dsh2(r.end)+' تک</p>';
-    if(r.money)h+='<div class="balbox">اب تک کا باقی<b>'+rsw(r.balance)+'</b><small>وظیفہ '+rsw(r.salary)+' · کٹوتی '+rsw(r.cut,'-')+' · اضافہ '+rsw(r.add,'+')+' · ایڈوانس '+rsw(r.advTotal,'-')+'</small></div>';
-    h+='<div class="mysum"><div><b>'+t.present+'</b>حاضر</div><div><b>'+t.absent+'</b>غیر حاضر</div><div><b>'+t.fridayWork+'</b>جمعہ کو کام</div>'+
-      '<div><b>'+mm(t.lateMin)+'</b>دیر سے آنا</div><div><b>'+mm(t.earlyMin)+'</b>جلدی جانا</div><div><b>'+mm(t.otMin)+'</b>اوور ٹائم</div></div>';
-    if(r.money){
-      h+='<h3>💰 کھاتہ</h3><table class="led"><tr><th class="n">تاریخ</th><th>تفصیل</th><th class="n">رقم</th><th class="n">باقی</th></tr>'+
-        '<tr><td class="n">'+dsh2(r.start)+'</td><td>مہینے کا وظیفہ</td><td class="n pos">'+rsw(r.salary,'+')+'</td><td class="b">'+rsw(r.salary)+'</td></tr>'+
-        r.ledger.map(function(l){
-          var amt=l.kind==='day'?((l.cut?'<div class="neg">'+rsw(l.cut,'-')+'</div>':'')+(l.add?'<div class="pos">'+rsw(l.add,'+')+'</div>':'')):(l.amount<0?'<span class="pos">'+rsw(-l.amount,'+')+'</span>':'<span class="neg">'+rsw(l.amount,'-')+'</span>');
-          return '<tr><td class="n">'+dsh2(l.date)+'</td><td>'+(l.kind==='day'?(DAYW[l.status]||l.status):'<b>'+esc(l.label)+'</b>')+'</td><td class="n">'+amt+'</td><td class="b">'+rsw(l.bal)+'</td></tr>'}).join('')+'</table>';
-      if(!r.txOk)h+='<div class="msg err">ایڈوانس کی تفصیل ابھی نہیں مل سکی، باقی رقم میں ایڈوانس شامل نہیں۔</div>';
-    }
-    h+='<h3>🗓️ روز کی حاضری</h3>'+(r.days.map(function(d){
-      var x=[];if(d.late)x.push('دیر '+mm(d.late));if(d.early)x.push('جلدی '+mm(d.early));if(d.ot)x.push('اوور ٹائم '+mm(d.ot));if(d.otPending)x.push('اوور ٹائم منظوری باقی '+mm(d.otPending));if(d.auto)x.push('خودکار Check Out');
-      return '<div class="myday st-'+d.status+'"><div><b>'+dsh2(d.date)+'</b> '+(ST[d.status]||d.status)+(d.holName?' ('+esc(d.holName)+')':'')+'<br><small>'+x.join('، ')+'</small></div><div class="n" style="text-align:left;white-space:nowrap"><bdi dir="ltr">'+esc(d.inT||'')+(d.outT?' – '+esc(d.outT):'')+'</bdi></div></div>'}).join('')||'<p>ابھی کوئی دن نہیں۔</p>');
-    $('myOut').innerHTML=h;
-  }
+  function showAcct(r){msg($('myMsg'),'');$('myOut').innerHTML=acctHtml(r)}
+
   function dsh2(d){var p=String(d||'').split('-');return '<bdi dir="ltr">'+(p.length===3?p[2]+'-'+p[1]:esc(d))+'</bdi>'}
 
   // ---- login: name + PIN once, then the boy's own page (punch, month, leave). Logs out after 5 idle minutes (shared phones). ----
@@ -417,6 +434,7 @@ function admin(){
     PIN=$('apin').value.trim();$('bLogin').disabled=true;
     run('adminLogin',PIN).then(function(d){
       show($('login'),false);show($('panel'),true);URL=location.origin+location.pathname;
+      $('aName').innerHTML='<option value="">-- نام چنیں --</option>'+d.names.map(function(x){return '<option>'+esc(x)+'</option>'}).join('');
       $('sName').innerHTML=$('oName').innerHTML=d.names.map(function(x){return '<option>'+esc(x)+'</option>'}).join('');
       $('oDate').value=new Date(Date.now()-864e5).toLocaleDateString('en-CA',{timeZone:'Asia/Karachi'});
       $('shopState').textContent=d.shopSet?('لوکیشن محفوظ ہے۔ حد: '+d.radius+' میٹر'):'لوکیشن ابھی محفوظ نہیں ہے۔ پہلے یہ کریں۔';
@@ -483,6 +501,13 @@ function admin(){
     // period that contains today, starting on the person's salary day (filled after first calc too)
     var t=new Date();$('sTo').value=fmt(t);var s=new Date(t.getFullYear(),t.getMonth(),1);$('sFrom').value=fmt(s);
   }
+  function aLoad(){
+    var n=$('aName').value,back=Number($('aMonth').value)||0;if(!n){$('aOut').innerHTML='';$('aPrint').style.display='none';return}
+    msg($('amsg2'),'حساب لا رہے ہیں... (تصویروں کی وجہ سے چند سیکنڈ لگ سکتے ہیں)',true);$('aOut').innerHTML='';
+    run('adminAccount',PIN,n,back).then(function(r){msg($('amsg2'),'');$('aOut').innerHTML='<h2 style="margin:10px 0 0">'+esc(r.name)+' <small style="font-size:15px;color:#666">وظیفہ '+rsw(r.salary)+'</small></h2>'+acctHtml(r);$('aPrint').style.display='block'}).catch(function(e){msg($('amsg2'),e)});
+  }
+  $('aName').onchange=aLoad;$('aMonth').onchange=aLoad;
+  $('aPrint').onclick=function(){window.print()};
   $('sName').onchange=function(){SLIP=null;$('slip').innerHTML='';show($('slipOpts'),false)};
   $('bSlip').onclick=function(){
     var n=$('sName').value,a=$('sFrom').value,b=$('sTo').value;if(!a||!b||a>b)return msg($('smsg'),'تاریخیں درست کریں');
