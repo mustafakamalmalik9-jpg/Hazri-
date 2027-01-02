@@ -181,7 +181,7 @@ async function loadMine(){try{const r=await run('mine');const got=new Set(r.filt
     else if(x.type==='cod'){t=d.customer+' · '+d.courier;s=(d.item?d.item+(d.qty>1?' × '+d.qty:'')+' · ':'')+(d.address?d.address+' · ':'')+(d.tracking?'Tracking '+d.tracking+' · ':'')+(d.total?'Total Rs '+d.total+' · Advance Rs '+(d.advance||0)+' · ':'')+'COD Rs '+d.cod}
     else if(x.type==='block'){t=d.customer+' · Block '+(d.sheetType||'')+(d.file?' · '+d.file:'');s=d.w+' x '+d.h+' '+({in:'inch',ft:'ft'}[d.unit]||'mm')+(d.count>1?' × '+d.count:'')}
     else if(x.type==='khata'){t=d.customer;s=({bill:'Kaam hua',pending:'Payment baqi',received:'Payment mili'}[d.kind]||'Kaam hua')+(d.work?' · '+d.work:'')+(+d.amount>0?' · Rs '+d.amount:'')}
-    return '<div class="item"><b>'+esc(t)+'</b><small>'+esc(x.time)+' · '+esc(s)+'</small>'+(x.type==='cod'?'<div>'+(dlv.has(x.id)?'<span class="hint">Deliver ho gaya ✓ </span>':'<button class="sm" data-cod="'+esc(x.id)+'" data-what="delivered">Deliver ho gaya</button> ')+(d.cod>0?(got.has(x.id)?'<span class="hint">COD mil gaya ✓</span>':'<button class="sm" data-cod="'+esc(x.id)+'" data-what="got">COD mil gaya</button>'):'')+'</div>':'')+'</div>'}).join('')||'<div class="hint">Abhi koi entry nahi.</div>'}catch(e){$('mine').innerHTML='<div class="hint">'+esc(e)+'</div>'}}
+    return '<div class="item"><b>'+esc(t)+'</b><small>'+esc(x.time)+' · '+esc(s)+'</small>'+'</div>'}).join('')||'<div class="hint">Abhi koi entry nahi.</div>'}catch(e){$('mine').innerHTML='<div class="hint">'+esc(e)+'</div>'}}
 const WS={assigned:['Naya','',''],started:['Chal raha hai','s'],done:['Check ke liye','d'],passed:['Theek ✓','d'],rework:['Wapas aaya','r']};
 const tday=()=>new Date(Date.now()+5*3600e3).toISOString().slice(0,10);
 let JOBS=null;

@@ -594,7 +594,7 @@ function formDue(p){
 const COURIERS=['M&P','Pakistan Post','Daewoo'];
 const courierList=()=>[...new Set(COURIERS.concat(S.post.map(x=>x.courier).filter(Boolean)))];
 const cname=x=>x.courier||'Pakistan Post';
-const PST={sent:['Bheja','warn'],delivered:['Deliver ho gaya','acc'],returned:['Wapas aa gaya','dena']};
+const PST={sent:['Bheja','warn'],delivered:['Delivery ho gayi','acc'],returned:['Wapas aa gaya','dena']};
 const codDue=x=>x.status!=='returned'&&num(x.cod)>0&&!x.codGot;
 function vPost(){
   const m=F.pm||'';const all=S.post.slice().sort(byDate);
@@ -610,14 +610,14 @@ function vPost(){
   [['','Sab'],['due','COD baqi'],['done','Mukammal'],['cost','Kharcha baqi']].map(([v,l])=>'<button class="btn sm'+((F.ps||'')===v?' pri':'')+'" data-f="ps" data-v="'+v+'">'+l+'</button>').join('')+
   '<button class="btn pri" data-act="newPost">+ Naya COD parcel</button></div>'+
   '<div class="list">'+(rows.length?rows.map(x=>{const st=PST[x.status]||PST.sent;const nm=pname(x.partyId)||x.customer||'Customer';
-    return '<div class="row"><button class="main" data-act="editPost" data-id="'+esc(x.id)+'" style="border:0;background:none;text-align:left;padding:0"><div class="t">'+esc(nm)+(x.city?' · '+esc(x.city):'')+'</div><div class="s"><b>'+esc(cname(x))+'</b></div><div class="s">'+esc(dLabel(x.date))+(x.tracking?' · Tracking '+esc(x.tracking):'')+(x.note?' · '+esc(x.note):'')+'</div>'+(x.address?'<div class="s">'+esc(x.address)+'</div>':'')+(num(x.total)||num(x.advance)?'<div class="s">Total '+fmt(num(x.total))+' · <b>Advance '+fmt(num(x.advance))+'</b> · COD '+fmt(num(x.cod))+'</div>':'')+(x.item?'<div class="s">'+esc(x.item)+(num(x.qty)>1?' × '+num(x.qty):'')+'</div>':'')+(x.worker?'<div class="s">Entry: '+esc(x.worker)+'</div>':'')+'<div style="margin-top:4px"><span class="chip '+st[1]+'">'+st[0]+'</span>'+(num(x.cod)>0?' <span class="chip '+(x.codGot?'lena':'warn')+'">COD '+(x.codGot?'mil gaya':'baqi')+'</span>':'')+'</div></button>'+
+    return '<div class="row"><button class="main" data-act="editPost" data-id="'+esc(x.id)+'" style="border:0;background:none;text-align:left;padding:0"><div class="t">'+esc(nm)+(x.city?' · '+esc(x.city):'')+'</div><div class="s"><b>'+esc(cname(x))+'</b></div><div class="s">'+esc(dLabel(x.date))+(x.tracking?' · Tracking '+esc(x.tracking):'')+(x.note?' · '+esc(x.note):'')+'</div>'+(x.address?'<div class="s">'+esc(x.address)+'</div>':'')+(num(x.total)||num(x.advance)?'<div class="s">Total '+fmt(num(x.total))+' · <b>Advance '+fmt(num(x.advance))+'</b> · COD '+fmt(num(x.cod))+'</div>':'')+(x.item?'<div class="s">'+esc(x.item)+(num(x.qty)>1?' × '+num(x.qty):'')+'</div>':'')+(x.worker?'<div class="s">Entry: '+esc(x.worker)+'</div>':'')+'<div style="margin-top:4px"><span class="chip '+st[1]+'">'+st[0]+'</span>'+(num(x.cod)>0?' <span class="chip '+(x.codGot?'lena':'warn')+'">COD '+(x.codGot?'mil gayi':'baqi')+'</span>':'')+'</div></button>'+
     '<div style="text-align:right;display:flex;flex-direction:column;gap:6px;align-items:flex-end"><div class="amt">'+(num(x.cod)>0?fmt(num(x.cod)):'Prepaid')+'<small>Courier '+fmt(num(x.postage))+(x.costSet?' · Packing '+fmt(num(x.packCost))+' · Production '+fmt(num(x.prodCost)):'')+'</small></div>'+
     '<button class="btn sm'+(x.costSet?'':' pri')+'" data-act="postCost" data-id="'+esc(x.id)+'">'+(x.costSet?'Kharcha badlein':'Kharcha likhein')+'</button>'+
-    (x.status==='sent'?'<button class="btn sm" data-act="postDel" data-id="'+esc(x.id)+'">Deliver ho gaya?</button>':'')+
-    (codDue(x)?'<button class="btn sm lena" data-act="codGot" data-id="'+esc(x.id)+'">COD mil gaya?</button>':'')+
+    (x.status==='sent'?'<button class="btn sm" data-act="postDel" data-id="'+esc(x.id)+'">Delivery ho gayi?</button>':'')+
+    (codDue(x)?'<button class="btn sm lena" data-act="codGot" data-id="'+esc(x.id)+'">COD mil gayi?</button>':'')+
     (x.tracking&&waNum(x.phone||(party(x.partyId)||{}).phone)?'<a class="btn sm wa" target="_blank" rel="noopener" href="'+esc('https://wa.me/'+waNum(x.phone||(party(x.partyId)||{}).phone)+'?text='+encodeURIComponent('Assalam o Alaikum '+nm+', aap ka parcel '+cname(x)+' se bhej diya hai. Tracking number: '+x.tracking+(num(x.cod)>0?'. COD: '+fmt(num(x.cod)):'')+'. Shukriya, '+(settings().name||'')))+'">'+ico('wa')+' Tracking bhejein</a>':'')+
     '</div></div>'}).join(''):'<div class="empty">Koi parcel nahi. "+ Naya COD parcel" se likhein.</div>')+'</div>'+
-  '<p class="note">Upar courier ka dabba dabayein to sirf us ka hisab dikhega. Courier ka kharcha khud "Kharche" mein chala jata hai. Party chunenge to COD raqam us ke hisab mein "lena" ban jati hai, aur "COD mil gaya" dabane par payment mili likh di jati hai. Agar us kaam ka bill pehle se job mein likha hai to party na chunein, sirf naam likh dein, taake double na ho.</p>';
+  '<p class="note">Upar courier ka dabba dabayein to sirf us ka hisab dikhega. Courier ka kharcha khud "Kharche" mein chala jata hai. Party chunenge to COD raqam us ke hisab mein "lena" ban jati hai, aur "COD mil gayi" dabane par payment mili likh di jati hai. Agar us kaam ka bill pehle se job mein likha hai to party na chunein, sirf naam likh dein, taake double na ho.</p>';
 }
 async function syncPost(id,x){
   const nm=pname(x.partyId)||x.customer||'';const tag=cname(x)+(x.tracking?' '+x.tracking:'');
@@ -626,7 +626,7 @@ async function syncPost(id,x){
   if(APP!=='books')return;if(S.expenses.some(e=>e.id==='pp_'+id))await del('expenses','pp_'+id);
   const billOn=x.partyId&&num(x.cod)>0&&x.status!=='returned';
   if(billOn)await put('ledger','pp_'+id+'_b',{partyId:x.partyId,date:x.date,type:'bill',amount:num(x.cod),note:tag+' (COD)',link:'post',linkId:id});else await del('ledger','pp_'+id+'_b');
-  if(billOn&&x.codGot)await put('ledger','pp_'+id+'_r',{partyId:x.partyId,date:x.codDate||today(),type:'received',amount:num(x.cod),note:tag+' COD mil gaya',link:'post',linkId:id});else await del('ledger','pp_'+id+'_r');
+  if(billOn&&x.codGot)await put('ledger','pp_'+id+'_r',{partyId:x.partyId,date:x.codDate||today(),type:'received',amount:num(x.cod),note:tag+' COD mil gayi',link:'post',linkId:id});else await del('ledger','pp_'+id+'_r');
 }
 function formPost(x){
   const d=x?Object.assign({},x,{courier:cname(x),codGot:x.codGot?'1':''}):{date:today(),status:'sent',courier:F.pc||'Pakistan Post'};
@@ -641,7 +641,7 @@ function formPost(x){
     {k:'date',l:'Bhejne ki tareekh',t:'date'},{k:'postage',l:'Courier kharcha (Rs)',t:'num',help:'Kharche mein jayega'},
     {k:'item',l:'Kya cheez',list:oItems().map(i=>i.name),ph:'Sign board, ghari…'},{k:'qty',l:'Kitne piece',t:'num'},
     {k:'packCost',l:'Packing ka kharcha (Rs)',t:'num',help:'Online kharche mein jayega'},{k:'prodCost',l:'Production ka kharcha (Rs)',t:'num',help:'Banane ka kharcha, online kharche mein jayega'},
-    {k:'status',l:'Deliver hua?',t:'sel',o:[['sent','Abhi nahi (raste mein)'],['delivered','Haan, deliver ho gaya'],['returned','Wapas aa gaya']]},
+    {k:'status',l:'Delivery ho gayi?',t:'sel',o:[['sent','Abhi nahi (raste mein)'],['delivered','Haan, delivery ho gayi'],['returned','Wapas aa gaya']]},
     {k:'codGot',l:'COD ke paise courier se mil gaye?',t:'sel',o:[['','Abhi nahi'],['1','Haan, mil gaye']]},
     {k:'note',l:'Kya bheja / note',full:1}],
   onSave:async v=>{if(!v.partyId&&!v.customer)return 'Party chunein ya naam likhein';if(!v.courier)v.courier='Pakistan Post';const id=x?x.id:nid();
@@ -763,8 +763,8 @@ const wkNote=x=>{const d=x.data||{};if(x.type==='block')return blockThick(d)+'mm
 function wkDesc(x){const d=x.data||{};
   if(x.type==='sheet')return ['Sheet: '+(d.sheetType||''),'File '+(d.file||'')+' · '+(d.mode==='full'?d.count+' poori sheet':d.w+' x '+d.h+' '+d.unit+(num(d.count)>1?' × '+d.count:''))];
   if(x.type==='cod')return ['COD: '+(d.customer||'')+' · '+(d.courier||''),(d.tracking?'Tracking '+d.tracking+' · ':'')+'COD '+fmt(num(d.cod))];
-  if(x.type==='codgot')return ['COD mil gaya','Parcel '+(d.ref||'')];
-  if(x.type==='coddel')return ['Parcel deliver ho gaya','Parcel '+(d.ref||'')];
+  if(x.type==='codgot')return ['COD mil gayi','Parcel '+(d.ref||'')];
+  if(x.type==='coddel')return ['Parcel ki delivery ho gayi','Parcel '+(d.ref||'')];
   if(x.type==='block')return [blockThick(d)+'mm Block: '+(d.customer||'')+(d.sheetType?' · '+d.sheetType:'')+(d.file?' · '+d.file:''),num(d.w)+' x '+num(d.h)+' '+({in:'inch',ft:'ft'}[d.unit]||'mm')+(num(d.count)>1?' × '+d.count:'')];
   if(x.type==='vact'){const o=S.vorders.find(y=>y.id===d.order)||{};return ['Vendor: '+(o.item||'order'),(d.act==='accept'?'Maan liya':'Mukammal')+' · '+String(x.who||'').replace(/^vendor:/,'')]}
   if(x.type==='job'){const j=S.jobs.find(y=>y.id===d.job)||{};return ['Kaam: '+(j.desc||'job'),({start:'Shuru kiya',done:'Ho gaya',pass:'Check theek',back:'Wapas bheja'}[d.act]||d.act)+(d.note?' · '+d.note:'')]}
@@ -1147,9 +1147,9 @@ document.addEventListener('click',async ev=>{
     case 'newOfix':formOfix();break;
     case 'editOfix':formOfix(S.oset.find(x=>x.id===id));break;
     case 'postCost':{const x=S.post.find(y=>y.id===id);if(x)formPostCost(x);break}
-    case 'postDel':{const x=S.post.find(y=>y.id===id);if(!x)break;if(a.dataset.sure!=='1'){a.dataset.sure='1';a.textContent='Pakka deliver hua?';return}const rec=Object.assign({},x,{status:'delivered',delDate:today()});await put('post',id,rec);await syncPost(id,rec);toast('Deliver likh diya');break}
-    case 'codGot':{const x=S.post.find(y=>y.id===id);if(!x)break;if(a.dataset.sure!=='1'){a.dataset.sure='1';a.textContent='Pakka mil gaya?';return}
-      const rec=Object.assign({},x,{codGot:true,codDate:today(),status:x.status==='sent'?'delivered':x.status});await put('post',x.id,rec);await syncPost(x.id,rec);toast('COD mil gaya likh diya');break}
+    case 'postDel':{const x=S.post.find(y=>y.id===id);if(!x)break;if(a.dataset.sure!=='1'){a.dataset.sure='1';a.textContent='Pakka delivery ho gayi?';return}const rec=Object.assign({},x,{status:'delivered',delDate:today()});await put('post',id,rec);await syncPost(id,rec);toast('Delivery likh di');break}
+    case 'codGot':{const x=S.post.find(y=>y.id===id);if(!x)break;if(a.dataset.sure!=='1'){a.dataset.sure='1';a.textContent='Pakka COD mil gayi?';return}
+      const rec=Object.assign({},x,{codGot:true,codDate:today(),status:x.status==='sent'?'delivered':x.status});await put('post',x.id,rec);await syncPost(x.id,rec);toast('COD mil gayi likh diya');break}
     case 'setDue':{const p=party(id);if(p)formDue(p);break}
     case 'saveWaMsg':{const v=$('#wamsg').value.trim();await put('settings','main',Object.assign({},settings(),{waMsg:v}));toast('Message save ho gaya');break}
     case 'resetWaMsg':{const o=Object.assign({},settings());delete o.waMsg;await put('settings','main',o);toast('Pehle wala text wapas');break}
