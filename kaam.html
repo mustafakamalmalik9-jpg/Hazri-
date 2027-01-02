@@ -83,8 +83,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);border-colo
     <label for="c_cour">Courier *</label><select id="c_cour"></select>
     <label for="c_cust">Customer ka naam *</label><input id="c_cust" list="dl_cust">
     <div class="row"><div><label for="c_ph">Phone</label><input id="c_ph" type="tel"></div><div><label for="c_city">Shehar</label><input id="c_city"></div></div>
+    <label for="c_addr">Address</label><textarea id="c_addr" rows="2"></textarea>
+    <div class="row"><div><label for="c_tot">Total raqam (Rs)</label><input id="c_tot" type="number" inputmode="numeric" min="0"></div><div><label for="c_adv">Advance aaya (Rs)</label><input id="c_adv" type="number" inputmode="numeric" min="0"></div></div>
+    <div class="row"><div><label for="c_cod">COD baqi (Rs)</label><input id="c_cod" type="number" inputmode="numeric" min="0"><div class="hint">Total − advance, khud ban jata hai</div></div><div><label for="c_chg">Courier kharcha (Rs)</label><input id="c_chg" type="number" inputmode="numeric" min="0"></div></div>
     <label for="c_trk">Tracking number</label><input id="c_trk">
-    <div class="row"><div><label for="c_cod">COD (Rs)</label><input id="c_cod" type="number" inputmode="numeric" min="0"></div><div><label for="c_chg">Courier kharcha (Rs)</label><input id="c_chg" type="number" inputmode="numeric" min="0"></div></div>
     <label for="c_note">Kya bheja / note</label><input id="c_note">
     <button id="c_go">Save karein</button><div id="c_msg"></div>
   </div>
@@ -144,10 +146,12 @@ function start(r){
   $('login').classList.add('hide');$('app').classList.remove('hide');$('who').textContent=r.name;
   fill('dl_sheet',r.lists.sheet);fill('dl_cust',r.lists.customer);
   $('c_cour').innerHTML=(r.lists.courier||['M&P','Pakistan Post','Daewoo']).map(v=>'<option>'+esc(v)+'</option>').join('');
-  const T=['jobs'].concat(r.qc?['qc']:[]).concat(r.roles.filter(k=>k!=='qc'&&TABN[k]));
+  if([...$('c_cour').options].some(o=>o.value==='Pakistan Post'))$('c_cour').value='Pakistan Post';
+  const codOnly=r.roles.length===1&&r.roles[0]==='cod'&&!r.qc;   // a COD data-entry person sees only the COD form and own parcels
+  const T=codOnly?['cod']:['jobs'].concat(r.qc?['qc']:[]).concat(r.roles.filter(k=>k!=='qc'&&TABN[k]));
   $('tabs').innerHTML=T.map(k=>'<button data-t="'+k+'">'+TABN[k]+'</button>').join('');
-  $('tabs').classList.remove('hide');
-  tab('jobs');loadMine();
+  $('tabs').classList.toggle('hide',T.length<2);
+  tab(T[0]);loadMine();
 }
 function tab(k){if(k==='jobs'||k==='qc')loadJobs();['jobs','qc','sheet','cod','khata','block'].forEach(x=>$('t_'+x).classList.toggle('hide',x!==k));[...$('tabs').children].forEach(b=>b.classList.toggle('on',b.dataset.t===k));$('title').textContent=TABN[k]}
 $('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b)tab(b.dataset.t)};
@@ -163,17 +167,19 @@ $('s_pic').onchange=()=>{const f=$('s_pic').files[0];PHOTO='';$('prev').classLis
 async function save(btn,msgId,type,data,clear,extra){const b=$(btn);b.disabled=true;msg(msgId,'');
   try{await run('add',Object.assign({type,data},extra||{}));msg(msgId,'Save ho gaya ✓',true);clear.forEach(i=>$(i).value='');loadMine()}catch(e){msg(msgId,e)}b.disabled=false}
 $('s_go').onclick=()=>save('s_go','s_msg','sheet',{file:$('s_file').value,sheetType:$('s_type').value,mode:mode(),unit:$('s_unit').value,w:$('s_w').value,h:$('s_h').value,count:mode()==='full'?$('s_full').value:$('s_cnt').value,sheetSize:$('s_size').value,note:$('s_note').value},['s_file','s_w','s_h','s_full','s_note','s_pic'],{photo:PHOTO}).then(()=>{PHOTO='';$('prev').classList.add('hide');$('s_cnt').value=1;calc()});
-$('c_go').onclick=()=>save('c_go','c_msg','cod',{courier:$('c_cour').value,customer:$('c_cust').value,phone:$('c_ph').value,city:$('c_city').value,tracking:$('c_trk').value,cod:$('c_cod').value,charge:$('c_chg').value,note:$('c_note').value},['c_cust','c_ph','c_city','c_trk','c_cod','c_chg','c_note']);
+const codCalc=()=>{const t=parseFloat($('c_tot').value)||0,a=parseFloat($('c_adv').value)||0;if($('c_tot').value!=='')$('c_cod').value=Math.max(0,t-a)};
+$('c_tot').oninput=codCalc;$('c_adv').oninput=codCalc;
+$('c_go').onclick=()=>save('c_go','c_msg','cod',{courier:$('c_cour').value,customer:$('c_cust').value,phone:$('c_ph').value,city:$('c_city').value,address:$('c_addr').value,total:$('c_tot').value,advance:$('c_adv').value,tracking:$('c_trk').value,cod:$('c_cod').value,charge:$('c_chg').value,note:$('c_note').value},['c_cust','c_ph','c_city','c_addr','c_tot','c_adv','c_trk','c_cod','c_chg','c_note']);
 $('k_go').onclick=()=>save('k_go','k_msg','khata',{customer:$('k_cust').value,kind:document.querySelector('[name=k_kind]:checked').value,work:$('k_work').value,amount:$('k_amt').value,note:$('k_note').value},['k_cust','k_work','k_amt','k_note']);
 document.querySelectorAll('[name=k_kind]').forEach(r=>r.onchange=()=>{$('k_opt').textContent=r.value==='bill'&&r.checked?'(maloom ho to)':'*'});
 $('b_go').onclick=()=>save('b_go','b_msg','block',{customer:$('b_cust').value,sheetType:$('b_type').value,sheetSize:$('b_size').value,file:$('b_file').value,unit:$('b_unit').value,w:$('b_w').value,h:$('b_h').value,count:$('b_cnt').value,note:$('b_note').value},['b_file','b_w','b_h','b_note']).then(()=>{$('b_cnt').value=1});
-async function loadMine(){try{const r=await run('mine');const got=new Set(r.filter(x=>x.type==='codgot').map(x=>x.data.ref));
-  $('mine').innerHTML=r.filter(x=>x.type!=='codgot').map(x=>{const d=x.data;let t='',s='';
+async function loadMine(){try{const r=await run('mine');const got=new Set(r.filter(x=>x.type==='codgot').map(x=>x.data.ref)),dlv=new Set(r.filter(x=>x.type==='coddel').map(x=>x.data.ref));
+  $('mine').innerHTML=r.filter(x=>x.type!=='codgot'&&x.type!=='coddel').map(x=>{const d=x.data;let t='',s='';
     if(x.type==='sheet'){t=d.file+' · '+d.sheetType;s=d.mode==='full'?d.count+' poori sheet':d.w+' x '+d.h+' '+({ft:'ft',in:'inch',mm:'mm'}[d.unit]||'')+(d.count>1?' × '+d.count:'')}
-    else if(x.type==='cod'){t=d.customer+' · '+d.courier;s=(d.tracking?'Tracking '+d.tracking+' · ':'')+'COD Rs '+d.cod}
+    else if(x.type==='cod'){t=d.customer+' · '+d.courier;s=(d.address?d.address+' · ':'')+(d.tracking?'Tracking '+d.tracking+' · ':'')+(d.total?'Total Rs '+d.total+' · Advance Rs '+(d.advance||0)+' · ':'')+'COD Rs '+d.cod}
     else if(x.type==='block'){t=d.customer+' · Block '+(d.sheetType||'')+(d.file?' · '+d.file:'');s=d.w+' x '+d.h+' '+({in:'inch',ft:'ft'}[d.unit]||'mm')+(d.count>1?' × '+d.count:'')}
     else if(x.type==='khata'){t=d.customer;s=({bill:'Kaam hua',pending:'Payment baqi',received:'Payment mili'}[d.kind]||'Kaam hua')+(d.work?' · '+d.work:'')+(+d.amount>0?' · Rs '+d.amount:'')}
-    return '<div class="item"><b>'+esc(t)+'</b><small>'+esc(x.time)+' · '+esc(s)+'</small>'+(x.type==='cod'&&d.cod>0?(got.has(x.id)?'<div class="hint">COD mil gaya ✓</div>':'<button class="sm" data-cod="'+esc(x.id)+'">COD mil gaya</button>'):'')+'</div>'}).join('')||'<div class="hint">Abhi koi entry nahi.</div>'}catch(e){$('mine').innerHTML='<div class="hint">'+esc(e)+'</div>'}}
+    return '<div class="item"><b>'+esc(t)+'</b><small>'+esc(x.time)+' · '+esc(s)+'</small>'+(x.type==='cod'?'<div>'+(dlv.has(x.id)?'<span class="hint">Deliver ho gaya ✓ </span>':'<button class="sm" data-cod="'+esc(x.id)+'" data-what="delivered">Deliver ho gaya</button> ')+(d.cod>0?(got.has(x.id)?'<span class="hint">COD mil gaya ✓</span>':'<button class="sm" data-cod="'+esc(x.id)+'" data-what="got">COD mil gaya</button>'):'')+'</div>':'')+'</div>'}).join('')||'<div class="hint">Abhi koi entry nahi.</div>'}catch(e){$('mine').innerHTML='<div class="hint">'+esc(e)+'</div>'}}
 const WS={assigned:['Naya','',''],started:['Chal raha hai','s'],done:['Check ke liye','d'],passed:['Theek ✓','d'],rework:['Wapas aaya','r']};
 const tday=()=>new Date(Date.now()+5*3600e3).toISOString().slice(0,10);
 let JOBS=null;
@@ -197,7 +203,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-ja]'
   const n=document.querySelector('[data-qn="'+id+'"]');if(a==='back'&&!(n&&n.value.trim())){n&&n.focus();b.textContent='Wajah likhein';return}
   b.disabled=true;try{await run('jobAct',{job:id,act:a,note:n?n.value:''});await loadJobs()}catch(err){b.disabled=false;b.textContent=String(err)}});
 setInterval(()=>{if(ME&&!document.hidden&&(!$('t_jobs').classList.contains('hide')||!$('t_qc').classList.contains('hide')))loadJobs()},120000);
-$('mine').onclick=async e=>{const b=e.target.closest('[data-cod]');if(!b)return;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Pakka mil gaya?';return}b.disabled=true;try{await run('codGot',{ref:b.dataset.cod});loadMine()}catch(err){b.disabled=false;b.textContent=String(err)}};
+$('mine').onclick=async e=>{const b=e.target.closest('[data-cod]');if(!b)return;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent=b.dataset.what==='delivered'?'Pakka deliver ho gaya?':'Pakka COD mil gaya?';return}b.disabled=true;try{await run('codGot',{ref:b.dataset.cod,what:b.dataset.what});loadMine()}catch(err){b.disabled=false;b.textContent=String(err)}};
 }
 </script>
 </body>

@@ -605,8 +605,9 @@ function vPost(){
   [['','Sab'],['due','COD baqi'],['done','Mukammal']].map(([v,l])=>'<button class="btn sm'+((F.ps||'')===v?' pri':'')+'" data-f="ps" data-v="'+v+'">'+l+'</button>').join('')+
   '<button class="btn pri" data-act="newPost">+ Naya COD parcel</button></div>'+
   '<div class="list">'+(rows.length?rows.map(x=>{const st=PST[x.status]||PST.sent;const nm=pname(x.partyId)||x.customer||'Customer';
-    return '<div class="row"><button class="main" data-act="editPost" data-id="'+esc(x.id)+'" style="border:0;background:none;text-align:left;padding:0"><div class="t">'+esc(nm)+(x.city?' · '+esc(x.city):'')+'</div><div class="s"><b>'+esc(cname(x))+'</b></div><div class="s">'+esc(dLabel(x.date))+(x.tracking?' · Tracking '+esc(x.tracking):'')+(x.note?' · '+esc(x.note):'')+'</div><div style="margin-top:4px"><span class="chip '+st[1]+'">'+st[0]+'</span>'+(num(x.cod)>0?' <span class="chip '+(x.codGot?'lena':'warn')+'">COD '+(x.codGot?'mil gaya':'baqi')+'</span>':'')+'</div></button>'+
+    return '<div class="row"><button class="main" data-act="editPost" data-id="'+esc(x.id)+'" style="border:0;background:none;text-align:left;padding:0"><div class="t">'+esc(nm)+(x.city?' · '+esc(x.city):'')+'</div><div class="s"><b>'+esc(cname(x))+'</b></div><div class="s">'+esc(dLabel(x.date))+(x.tracking?' · Tracking '+esc(x.tracking):'')+(x.note?' · '+esc(x.note):'')+'</div>'+(x.address?'<div class="s">'+esc(x.address)+'</div>':'')+(num(x.total)?'<div class="s">Total '+fmt(num(x.total))+' · Advance '+fmt(num(x.advance))+'</div>':'')+(x.worker?'<div class="s">Entry: '+esc(x.worker)+'</div>':'')+'<div style="margin-top:4px"><span class="chip '+st[1]+'">'+st[0]+'</span>'+(num(x.cod)>0?' <span class="chip '+(x.codGot?'lena':'warn')+'">COD '+(x.codGot?'mil gaya':'baqi')+'</span>':'')+'</div></button>'+
     '<div style="text-align:right;display:flex;flex-direction:column;gap:6px;align-items:flex-end"><div class="amt">'+(num(x.cod)>0?fmt(num(x.cod)):'Prepaid')+'<small>Kharcha '+fmt(num(x.postage))+'</small></div>'+
+    (x.status==='sent'?'<button class="btn sm" data-act="postDel" data-id="'+esc(x.id)+'">Deliver ho gaya?</button>':'')+
     (codDue(x)?'<button class="btn sm lena" data-act="codGot" data-id="'+esc(x.id)+'">COD mil gaya?</button>':'')+
     (x.tracking&&waNum(x.phone||(party(x.partyId)||{}).phone)?'<a class="btn sm wa" target="_blank" rel="noopener" href="'+esc('https://wa.me/'+waNum(x.phone||(party(x.partyId)||{}).phone)+'?text='+encodeURIComponent('Assalam o Alaikum '+nm+', aap ka parcel '+cname(x)+' se bhej diya hai. Tracking number: '+x.tracking+(num(x.cod)>0?'. COD: '+fmt(num(x.cod)):'')+'. Shukriya, '+(settings().name||'')))+'">'+ico('wa')+' Tracking bhejein</a>':'')+
     '</div></div>'}).join(''):'<div class="empty">Koi parcel nahi. "+ Naya COD parcel" se likhein.</div>')+'</div>'+
@@ -620,19 +621,21 @@ async function syncPost(id,x){
   if(billOn&&x.codGot)await put('ledger','pp_'+id+'_r',{partyId:x.partyId,date:x.codDate||today(),type:'received',amount:num(x.cod),note:tag+' COD mil gaya',link:'post',linkId:id});else await del('ledger','pp_'+id+'_r');
 }
 function formPost(x){
-  const d=x?Object.assign({},x,{courier:cname(x),codGot:x.codGot?'1':''}):{date:today(),status:'sent',courier:F.pc||'M&P'};
+  const d=x?Object.assign({},x,{courier:cname(x),codGot:x.codGot?'1':''}):{date:today(),status:'sent',courier:F.pc||'Pakistan Post'};
   openForm({title:x?'COD parcel edit':'Naya COD parcel',data:d,focus:x?null:'customer',fields:[
     {k:'courier',l:'Courier',req:1,full:1,list:courierList(),ph:'M&P, Pakistan Post, Daewoo'},
     {k:'partyId',l:'Party (agar khata mein hai)',t:'sel',o:partyOpts(),full:1},
     {k:'customer',l:'Ya customer ka naam',ph:'Party nahi to naam'},{k:'phone',l:'Customer ka phone',t:'tel',ph:'03xx xxxxxxx'},
     {k:'city',l:'Shehar'},{k:'tracking',l:'Tracking number'},
+    {k:'address',l:'Address',full:1,ph:'Ghar / gali / mohalla'},
+    {k:'total',l:'Total raqam (Rs)',t:'num'},{k:'advance',l:'Advance aaya (Rs)',t:'num'},
+    {k:'cod',l:'COD baqi (Rs)',t:'num',help:'Total − advance, khud ban jata hai. Prepaid ho to khali'},
     {k:'date',l:'Bhejne ki tareekh',t:'date'},{k:'postage',l:'Courier kharcha (Rs)',t:'num',help:'Kharche mein jayega'},
-    {k:'cod',l:'COD raqam (Rs)',t:'num',help:'Prepaid ho to khali chhorein'},
-    {k:'status',l:'Halat',t:'sel',o:[['sent','Bheja'],['delivered','Deliver ho gaya'],['returned','Wapas aa gaya']]},
-    {k:'codGot',l:'COD ke paise mil gaye?',t:'sel',o:[['','Abhi nahi'],['1','Haan, mil gaye']]},
+    {k:'status',l:'Deliver hua?',t:'sel',o:[['sent','Abhi nahi (raste mein)'],['delivered','Haan, deliver ho gaya'],['returned','Wapas aa gaya']]},
+    {k:'codGot',l:'COD ke paise courier se mil gaye?',t:'sel',o:[['','Abhi nahi'],['1','Haan, mil gaye']]},
     {k:'note',l:'Kya bheja / note',full:1}],
   onSave:async v=>{if(!v.partyId&&!v.customer)return 'Party chunein ya naam likhein';if(!v.courier)v.courier='Pakistan Post';const id=x?x.id:nid();
-    const rec=Object.assign({},x||{},v,{postage:num(v.postage),cod:num(v.cod),codGot:v.codGot==='1',createdAt:x?x.createdAt:Date.now()});
+    const rec=Object.assign({},x||{},v,{postage:num(v.postage),total:num(v.total),advance:num(v.advance),cod:v.cod===''&&num(v.total)?Math.max(0,num(v.total)-num(v.advance)):num(v.cod),codGot:v.codGot==='1',createdAt:x?x.createdAt:Date.now()});
     if(rec.codGot&&!rec.codDate)rec.codDate=today();if(!rec.codGot)delete rec.codDate;
     await put('post',id,rec);await syncPost(id,rec)},
   onDelete:x?async()=>{await del('expenses','pp_'+x.id);await del('ledger','pp_'+x.id+'_b');await del('ledger','pp_'+x.id+'_r');await del('post',x.id)}:null});
@@ -720,8 +723,9 @@ async function wkSync(manual){
       if(type==='sheet'){const W_H=(d.sheetSize||'914x1219').split('x').map(Number),u=UNIT_MM[d.unit]||304.8;
         const qty=d.mode==='full'?num(d.count):Math.round(num(d.w)*u*num(d.h)*u*(num(d.count)||1)/(W_H[0]*W_H[1])*100)/100;
         if(qty>0)await put('sheets','w_'+id,{date:dt,dir:'out',type:d.sheetType,qty,note:'File: '+(d.file||'')+' · '+who+(d.mode==='full'?'':' · '+d.w+'x'+d.h+' '+d.unit+(num(d.count)>1?' ×'+d.count:'')),link:'worker',worker:who})}
-      else if(type==='cod'){const rec={courier:d.courier,customer:d.customer,phone:d.phone,city:d.city,tracking:d.tracking,cod:num(d.cod),postage:num(d.charge),note:d.note||'',status:'sent',codGot:false,date:dt,worker:who,createdAt:Date.now()};
+      else if(type==='cod'){const rec={courier:d.courier,customer:d.customer,phone:d.phone,city:d.city,address:d.address||'',total:num(d.total),advance:num(d.advance),tracking:d.tracking,cod:num(d.cod),postage:num(d.charge),note:d.note||'',status:'sent',codGot:false,date:dt,worker:who,createdAt:Date.now()};
         await put('post','w_'+id,rec);await syncPost('w_'+id,rec)}
+      else if(type==='coddel'){const x=S.post.find(y=>y.id==='w_'+d.ref);if(x){if(x.status==='sent'){const rec=Object.assign({},x,{status:'delivered',delDate:dt});await put('post',x.id,rec);await syncPost(x.id,rec)}}else status='wait'}
       else if(type==='codgot'){const x=S.post.find(y=>y.id==='w_'+d.ref);if(x){const rec=Object.assign({},x,{codGot:true,codDate:dt,status:x.status==='sent'?'delivered':x.status});await put('post',x.id,rec);await syncPost(x.id,rec)}else status='wait'}
       else if(type==='block'){status='block';if(d.sheetType){const W_H=(d.sheetSize||'914x1219').split('x').map(Number),u=({in:25.4,ft:304.8}[d.unit]||1);
         const qty=Math.round(num(d.w)*u*num(d.h)*u*(num(d.count)||1)/(W_H[0]*W_H[1])*100)/100;if(qty>0)await put('sheets','w_'+id,{date:dt,dir:'out',type:d.sheetType,qty,note:'Block: '+(d.customer||'')+' · '+who,link:'worker',worker:who})}}
@@ -749,6 +753,7 @@ function wkDesc(x){const d=x.data||{};
   if(x.type==='sheet')return ['Sheet: '+(d.sheetType||''),'File '+(d.file||'')+' · '+(d.mode==='full'?d.count+' poori sheet':d.w+' x '+d.h+' '+d.unit+(num(d.count)>1?' × '+d.count:''))];
   if(x.type==='cod')return ['COD: '+(d.customer||'')+' · '+(d.courier||''),(d.tracking?'Tracking '+d.tracking+' · ':'')+'COD '+fmt(num(d.cod))];
   if(x.type==='codgot')return ['COD mil gaya','Parcel '+(d.ref||'')];
+  if(x.type==='coddel')return ['Parcel deliver ho gaya','Parcel '+(d.ref||'')];
   if(x.type==='block')return [blockThick(d)+'mm Block: '+(d.customer||'')+(d.sheetType?' · '+d.sheetType:'')+(d.file?' · '+d.file:''),num(d.w)+' x '+num(d.h)+' '+({in:'inch',ft:'ft'}[d.unit]||'mm')+(num(d.count)>1?' × '+d.count:'')];
   if(x.type==='vact'){const o=S.vorders.find(y=>y.id===d.order)||{};return ['Vendor: '+(o.item||'order'),(d.act==='accept'?'Maan liya':'Mukammal')+' · '+String(x.who||'').replace(/^vendor:/,'')]}
   if(x.type==='job'){const j=S.jobs.find(y=>y.id===d.job)||{};return ['Kaam: '+(j.desc||'job'),({start:'Shuru kiya',done:'Ho gaya',pass:'Check theek',back:'Wapas bheja'}[d.act]||d.act)+(d.note?' · '+d.note:'')]}
@@ -1122,6 +1127,7 @@ document.addEventListener('click',async ev=>{
       formLoan(k,null,{partyId:o.partyId,name:o.name,phone:o.phone,sheetType:o.sheetType,size:o.size,qty:k==='back'?o.owe:o.held});break}
     case 'newPost':formPost();break;
     case 'editPost':formPost(S.post.find(x=>x.id===id));break;
+    case 'postDel':{const x=S.post.find(y=>y.id===id);if(!x)break;if(a.dataset.sure!=='1'){a.dataset.sure='1';a.textContent='Pakka deliver hua?';return}const rec=Object.assign({},x,{status:'delivered',delDate:today()});await put('post',id,rec);await syncPost(id,rec);toast('Deliver likh diya');break}
     case 'codGot':{const x=S.post.find(y=>y.id===id);if(!x)break;if(a.dataset.sure!=='1'){a.dataset.sure='1';a.textContent='Pakka mil gaya?';return}
       const rec=Object.assign({},x,{codGot:true,codDate:today(),status:x.status==='sent'?'delivered':x.status});await put('post',x.id,rec);await syncPost(x.id,rec);toast('COD mil gaya likh diya');break}
     case 'setDue':{const p=party(id);if(p)formDue(p);break}
@@ -1153,6 +1159,7 @@ document.addEventListener('change',ev=>{const t=ev.target;
   else if(t.id==='f_dfile'&&t.files[0])readDesign(t.files[0]).catch(()=>toast('File parhi nahi ja saki'));
   else if(t.id==='f_partyId'&&$('#f_customer')&&t.value)$('#f_customer').value='';
 });
+document.addEventListener('input',ev=>{const t=ev.target;if((t.id==='f_total'||t.id==='f_advance')&&$('#f_cod')&&$('#f_total')&&$('#f_total').value!==''){$('#f_cod').value=Math.max(0,num($('#f_total').value)-num($('#f_advance').value))}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&modalState)closeModal()});
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VALID.has(h)&&h!==view)go(h)});
 
@@ -1252,7 +1259,7 @@ function gsLock(msg,first){
     catch(e){$('#gsmsg').textContent=e.code==='login'?'PIN ghalat hai':(e instanceof TypeError?'Pehli dafa internet chahiye':e.message);$('#gsgo').disabled=false}};
   $('#gsgo').onclick=go;$('#gspin').addEventListener('keydown',e=>{if(e.key==='Enter')go()});$('#gspin').focus()}
 async function gsBoot(){
-  if('serviceWorker' in navigator)try{navigator.serviceWorker.register('hisab-sw.js',{scope:'./hisab'})}catch(e){}
+  if('serviceWorker' in navigator)try{navigator.serviceWorker.register('hisab-sw.js',{scope:'./hisab'}).catch(()=>{})}catch(e){}
   try{localStorage.removeItem('hisabTok')}catch(e){}
   const raw=localStorage.getItem(GS_VAULT),sk=sessionStorage.getItem(GS_SK);
   if(!raw){gsLock('',true);return null}
