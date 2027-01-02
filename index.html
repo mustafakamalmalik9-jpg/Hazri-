@@ -501,10 +501,12 @@ function admin(){
     // period that contains today, starting on the person's salary day (filled after first calc too)
     var t=new Date();$('sTo').value=fmt(t);var s=new Date(t.getFullYear(),t.getMonth(),1);$('sFrom').value=fmt(s);
   }
+  var ASEQ=0;
   function aLoad(){
+    var seq=++ASEQ;
     var n=$('aName').value,back=Number($('aMonth').value)||0;if(!n){$('aOut').innerHTML='';$('aPrint').style.display='none';return}
     msg($('amsg2'),'حساب لا رہے ہیں... (تصویروں کی وجہ سے چند سیکنڈ لگ سکتے ہیں)',true);$('aOut').innerHTML='';
-    run('adminAccount',PIN,n,back).then(function(r){msg($('amsg2'),'');$('aOut').innerHTML='<h2 style="margin:10px 0 0">'+esc(r.name)+' <small style="font-size:15px;color:#666">وظیفہ '+rsw(r.salary)+'</small></h2>'+acctHtml(r);$('aPrint').style.display='block'}).catch(function(e){msg($('amsg2'),e)});
+    run('adminAccount',PIN,n,back).then(function(r){if(seq!==ASEQ)return;msg($('amsg2'),'');$('aOut').innerHTML='<h2 style="margin:10px 0 0">'+esc(r.name)+' <small style="font-size:15px;color:#666">وظیفہ '+rsw(r.salary)+'</small></h2>'+acctHtml(r);$('aPrint').style.display='block'}).catch(function(e){if(seq===ASEQ)msg($('amsg2'),e)});
   }
   $('aName').onchange=aLoad;$('aMonth').onchange=aLoad;
   $('aPrint').onclick=function(){window.print()};
